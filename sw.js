@@ -1,7 +1,43 @@
-// Service worker: permite instalar la app y recibir avisos push (retrasos, cancelaciones, incidencias).
-self.addEventListener('install',function(){self.skipWaiting()});
-self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});
-self.addEventListener('fetch',function(e){});
+// Service worker: app sin conexión (caché), avisos push y arranque instalable.
+var CACHE='rodalies-v1';
+var SHELL=['./','index.html','i18n.js','config.js','vendor/supabase.js','leaflet/leaflet.js','leaflet/leaflet.css',
+  'leaflet/images/layers.png','leaflet/images/layers-2x.png','leaflet/images/marker-icon.png','leaflet/images/marker-icon-2x.png','leaflet/images/marker-shadow.png',
+  'meta.json','trips.json','patterns.json','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
+self.addEventListener('install',function(e){
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return Promise.all(SHELL.map(function(u){return c.add(u).catch(function(){})}));
+  }).then(function(){return self.skipWaiting()}));
+});
+self.addEventListener('activate',function(e){
+  e.waitUntil(caches.keys().then(function(ks){
+    return Promise.all(ks.filter(function(k){return k!==CACHE}).map(function(k){return caches.delete(k)}));
+  }).then(function(){return self.clients.claim()}));
+});
+// Red primero (siempre lo último si hay conexión; 4 s de margen) y, si falla, la copia guardada.
+self.addEventListener('fetch',function(e){
+  var r=e.request;
+  if(r.method!=='GET')return;
+  var u=new URL(r.url);
+  if(u.origin!==location.origin)return; // Supabase, mapas y feed en vivo van siempre por la red
+  e.respondWith(new Promise(function(resolve){
+    var done=false;
+    var t=setTimeout(function(){
+      caches.match(r,{ignoreSearch:true}).then(function(m){if(m&&!done){done=true;resolve(m)}});
+    },4000);
+    fetch(r).then(function(res){
+      clearTimeout(t);
+      if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){c.put(r,cp)})}
+      if(!done){done=true;resolve(res)}
+    }).catch(function(){
+      clearTimeout(t);
+      caches.match(r,{ignoreSearch:true}).then(function(m){
+        if(m){if(!done){done=true;resolve(m)}}
+        else if(r.mode==='navigate'){caches.match('index.html').then(function(h){if(!done){done=true;resolve(h||Response.error())}})}
+        else if(!done){done=true;resolve(Response.error())}
+      });
+    });
+  }));
+});
 self.addEventListener('push',function(e){
   var d={};
   try{d=e.data?e.data.json():{}}catch(_){d={title:'Rodalies',body:e.data?e.data.text():''}}

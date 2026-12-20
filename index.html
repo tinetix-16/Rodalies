@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 </head>
 <body>
 <style>
@@ -96,6 +96,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 
 <main>
   <nav class="tabs"><button id="t-home" class="on" type="button">Inicio</button><button id="t-sched" type="button">Horarios</button><button id="t-map" type="button">Mapa</button></nav>
+  <div class="card" id="offbar" hidden style="background:#fff3cd;color:#664d03;font-weight:600"></div>
   <div class="card" id="banner" hidden></div>
   <section id="view-home">
     <div class="card hero" id="passcard"></div>
@@ -125,7 +126,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 22:00 · contador «sale en X min»</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 22:40 · sin conexión y compartir tren</p>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
   </section>
@@ -398,7 +399,7 @@ function renderTrain(x,k,j){
    (x.prev?__('<div class="est">Anterior (estimado): ')+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?__(' (retraso ')+Math.round(curDelay(x.prev.t))+' min)':'')+__('; este tren sale ')+x.prev.gap+__(' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>'):'')+
    (isAdmin()?__('<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">')+esc(diagStr())+'</pre></details>':'')+
    __('<div class="est">Se actualiza solo cada 10 s · última vez a las ')+clock(Date.now()/1000,true)+(LV.ok?__(' (feed de las ')+clock(LV.ts/1000,true)+')':'')+__('. <button type="button" id="refnow">Actualizar ya</button></div>')+
-    __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button>')+(flag('refund')?__('<button type="button" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button>'):'')+'</div>'+
+    __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button>')+'<button type="button" data-share="'+esc(x.n)+'|'+esc(x.l)+'">'+__('📤 Compartir tren')+'</button>'+(flag('refund')?__('<button type="button" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button>'):'')+'</div>'+
    __('<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>')+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+__('" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>');
 }
@@ -411,7 +412,7 @@ function openTrain(num,line,k,j,keep){
     (res.length?res.map(function(x){return renderTrain(x,k,j)}).join(''):__('<div class="card">No hay ningún tren de Rodalies con el número <b>')+esc(num)+'</b> el '+esc(D.day.date)+'.</div>');
   if(res.length)recordRecent(res[0],k,j);
   $('back').onclick=closeTrain;if($('refnow'))$('refnow').onclick=function(){refreshLive(true);if(!LV.ok)afterLive()};
-  try{history.replaceState(null,'','#tren-'+num)}catch(e){}
+  try{history.replaceState(null,'','#tren-'+num+(res.length&&res[0].l?'-'+res[0].l:''))}catch(e){}
   if(!keep)window.scrollTo(0,0);
 }
 function closeTrain(){LV.open=null;
@@ -1200,6 +1201,32 @@ function pushOff(){
 function pushTest(){
   navigator.serviceWorker.ready.then(function(reg){return reg.showNotification('🚆 Rodalies',{body:__('Aviso de prueba: las notificaciones funcionan.'),icon:'icon-192.png'})}).catch(function(){toast(__('No se pudo mostrar el aviso.'))});
 }
+
+/* ---- Compartir tren ---- */
+function shareTrain(n,l){
+  var c=(D.day.byNum[n]||[]).filter(function(t){return !l||t.l===l})[0];if(!c)return;
+  var url=location.origin+location.pathname+'#tren-'+n+'-'+c.l,pos=isToday()?livePos(c):null,d=isToday()?curDelay(c):null;
+  var tx=__('Tren')+' '+n+' ('+c.l+') · '+sname(c.o)+' '+hhmm(c.dep)+' → '+sname(c.d)+' '+hhmm(c.arr);
+  if(isToday()){
+    if(isCancel(c))tx+=' · '+__('Cancelado');
+    else if(d!=null&&Math.round(d)>=1)tx+=' · '+__('Retraso')+' +'+Math.round(d)+' min';
+    if(pos&&pos.txt)tx+='\n'+pos.txt;
+  }
+  var full=tx+'\n'+__('Síguelo en directo:')+' '+url;
+  if(navigator.share){navigator.share({title:__('Tren')+' '+n,text:tx,url:url}).catch(function(){})}
+  else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(full).then(function(){toast(__('Enlace copiado.'))},function(){window.prompt(__('Copia este enlace:'),full)})}
+  else window.prompt(__('Copia este enlace:'),full);
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-share]');if(b){var p=b.getAttribute('data-share').split('|');shareTrain(p[0],p[1])}});
+
+/* ---- Estado sin conexión ---- */
+function offlineBar(){
+  var b=$('offbar');if(!b)return;
+  if(navigator.onLine===false){b.hidden=false;b.textContent=__('📴 Sin conexión: se muestran los horarios guardados, sin datos en vivo.')}
+  else b.hidden=true;
+}
+window.addEventListener('online',function(){offlineBar();try{refreshLive(true)}catch(e){}});
+window.addEventListener('offline',offlineBar);
 function authInit(){
   document.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('[data-fav],[data-favopen],[data-favbell],[data-favdel]');if(!t)return;
@@ -1402,7 +1429,7 @@ Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('trips.
   $('line').innerHTML='<option value="">'+__('Todas')+'</option>'+Object.keys(ls).sort(function(a,b){return a.localeCompare(b,'es',{numeric:true})}).map(function(l){return '<option>'+esc(l)+'</option>'}).join('');
   $('sub').textContent=subText();
   buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');startLive();passInit();authInit();
-  i18nStatic();var m=/^#tren-(\d+)$/.exec(location.hash);if(m)openTrain(m[1],'',-1,-1);
+  offlineBar();i18nStatic();var m=/^#tren-(\d+)(?:-([A-Za-z0-9]+))?$/.exec(location.hash);if(m)openTrain(m[1],m[2]||'',-1,-1);
 }).catch(function(){$('sub').textContent=__('No se han podido cargar los horarios.')});
 })();
 </script>
