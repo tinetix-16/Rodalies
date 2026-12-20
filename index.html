@@ -51,7 +51,8 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
         <div class="row" style="margin-top:8px"><input id="num" inputmode="numeric" placeholder="Número de tren (ej. 28450)" autocomplete="off" style="flex:1"><button class="pri" id="go" type="button">Buscar</button></div>
       </details>
     </div>
-    <div class="warn">Los <b>retrasos en tiempo real</b> aún no están conectados. La posición del tren es la que le corresponde <b>según horario</b>. Para el dato real, usa el mapa oficial o retards.cat desde la ficha de cada tren.</div>
+    <div class="warn" id="livebar">Conectando con el feed de Renfe…</div>
+    <details id="diag" class="note"><summary>Diagnóstico del feed (para depurar)</summary><pre id="diagtxt" style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.72rem"></pre></details>
     <div id="results"></div>
   </div>
   <div id="detail" hidden></div>
@@ -72,7 +73,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .st{font-size:.8rem;font-weight:600;border-radius:99px;padding:2px 9px;border:1px solid var(--bd)}
 .st.live{color:var(--ok);border-color:var(--ok)}.st.pend{color:var(--wa);border-color:var(--wa)}
 .item{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd);cursor:pointer}
-.item:last-child{border-bottom:0}.item .tm{font-weight:700;width:52px;font-variant-numeric:tabular-nums}
+.item:last-child{border-bottom:0}.item .tm{font-weight:700;min-width:60px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .item .de{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item .ar{font-size:.8rem;color:var(--mut);white-space:nowrap}
 table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 th{font-size:.72rem;text-transform:uppercase;color:var(--mut);text-align:left;font-weight:600}
@@ -87,6 +88,8 @@ tr.past td{color:var(--mut)}tr.sel td:first-child{font-weight:700}tr.here td{bac
 .ac.has .clr{display:flex}
 .sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:10px;max-height:38vh;overflow:auto;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.28);-webkit-overflow-scrolling:touch}
 .sug div{padding:11px 12px;border-bottom:1px solid var(--bd);cursor:pointer}.sug div:last-child{border-bottom:0}.sug div:active{background:var(--bg)}
+.dl{color:#f59e0b;font-weight:700;font-size:.82em}.ea{color:var(--ok);font-weight:700;font-size:.82em}
+.st.late{color:var(--wa);border-color:var(--wa)}.st.bad{color:var(--ac);border-color:var(--ac)}.warn.okk{border-left-color:var(--ok)}
 .tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;width:auto}.tabs button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
 .mapbox{position:relative;margin-top:8px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--bg)}
 
@@ -138,6 +141,7 @@ function buildDay(date){
   });
   var byNum={};list.forEach(function(x){(byNum[x.n]=byNum[x.n]||[]).push(x)});
   D.day={date:date,list:list,byNum:byNum};
+  applyExtras();
 }
 
 /* ---- Filtros ---- */
@@ -197,7 +201,7 @@ function search(){
   });
   rows.sort(function(a,b){return a.t-b.t});
   var total=rows.length;
-  if(today)rows=rows.filter(function(r){return r.t>=s.min-2});
+  if(today)rows=rows.filter(function(r){var d=delayAt(r.x,r.k)||0;return r.t+Math.max(d,0)>=s.min-2});
   var last=rows.length?rows[rows.length-1].t:null;
   var title='Trenes desde '+esc(F.om.names.length===1?F.om.names[0]:F.o)+(F.d?' hasta '+esc(F.dm.names.length===1?F.dm.names[0]:F.d):'');
   var h='<div class="card"><div class="big">'+title+'</div>'+matchNote('Origen',F.om)+matchNote('Destino',F.dm)+'<div class="note">'+rows.length+' tren'+(rows.length===1?'':'es')+
@@ -205,54 +209,48 @@ function search(){
   if(!rows.length)h+='<div class="note" style="padding-top:8px">No hay trenes con estos filtros.</div>';
   rows.forEach(function(r){
     var x=r.x;
-    h+='<div class="item" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><span class="tm">'+hhmm(r.t)+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="de">→ '+esc(sname(x.d))+'</span><span class="ar">'+(r.j>=0?'llega '+hhmm(x.p[r.j][1]):esc(x.n))+'</span></div>';
+    h+='<div class="item" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><span class="tm">'+hhmm(r.t)+dlay(r.x,r.k)+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="de">→ '+esc(sname(x.d))+(isCancel(x)?' · CANCELADO':'')+'</span><span class="ar">'+(r.j>=0?'llega '+hhmm(x.p[r.j][1]):esc(x.n))+'</span></div>';
   });
   out.innerHTML=h+'</div>';
 }
 
 /* ---- Ficha de tren ---- */
-function position(x){
-  if(!isToday())return null;
-  var n=svc().min,p=x.p;
-  if(n<x.dep)return {txt:'Aún no ha salido. Sale de '+sname(x.o)+' a las '+hhmm(x.dep)+'.',row:-1,k:'pend',st:'Pendiente de salir'};
-  if(n>x.arr)return {txt:'Ha terminado el recorrido en '+sname(x.d)+' a las '+hhmm(x.arr)+'.',row:p.length-1,k:'',st:'Finalizado (según horario)'};
-  for(var i=0;i<p.length;i++){
-    if(n>=p[i][1]&&n<=p[i][2])return {txt:'Parado en '+sname(p[i][0])+' (sale a las '+hhmm(p[i][2])+').',row:i,k:'live',st:'En circulación (según horario)'};
-    if(i<p.length-1&&n>p[i][2]&&n<p[i+1][1])return {txt:'Entre '+sname(p[i][0])+' y '+sname(p[i+1][0])+'. Próxima parada: '+sname(p[i+1][0])+' a las '+hhmm(p[i+1][1])+'.',row:i+0.5,k:'live',st:'En circulación (según horario)'};
-  }
-  return null;
+function fmtD(d){if(d==null)return '—';d=Math.round(d);return d>=1?'<span class="dl">+'+d+'′</span>':(d<=-1?'<span class="ea">'+d+'′</span>':'0')}
+function clock(ts,sec){
+  var p=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',second:sec?'2-digit':undefined,hourCycle:'h23'}).format(new Date(ts*1000));return p;
 }
 function renderTrain(x,k,j){
-  var pos=position(x),rows=x.p.map(function(r,i){
-    var cls=[];if(pos&&pos.row>=0&&(i<Math.floor(pos.row)||(pos.row===i&&false)))cls.push('past');
-    if(pos&&pos.row===i)cls.push('here');
+  var pos=livePos(x),rows=x.p.map(function(r,i){
+    var cls=[];
+    if(pos&&pos.row>=0){var past=(pos.row%1!==0)?i<=Math.floor(pos.row):i<pos.row;if(past)cls.push('past');if(pos.row===i)cls.push('here')}
     if(i===k||i===j)cls.push('sel');
-    return '<tr class="'+cls.join(' ')+'"><td>'+esc(sname(r[0]))+(i===k?' ·origen':'')+(i===j?' ·destino':'')+'</td><td class="t">'+hhmm(r[1])+'</td><td class="t">'+hhmm(r[2])+'</td><td class="t">—</td></tr>';
+    return '<tr class="'+cls.join(' ')+'"><td>'+esc(sname(r[0]))+(i===k?' ·origen':'')+(i===j?' ·destino':'')+'</td><td class="t">'+hhmm(r[1])+'</td><td class="t">'+hhmm(r[2])+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>';
   }).join('');
-  var st=pos?'<span class="st '+pos.k+'">'+pos.st+'</span>':'<span class="st">Programado</span>';
-  return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="big">Tren '+esc(x.n)+'</span>'+st+'</div>'+
+  var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':'<span class="st">Programado</span>';
+  var srcTxt=!pos?'':pos.src==='real'?'Posición real (GPS)'+(pos.ts?' · actualizada a las '+clock(pos.ts,true):'')+'.':pos.src==='est'?'Posición estimada: horario más el retraso que indica el feed de Renfe.':'Posición según horario, no real: este tren no tiene datos en vivo en el feed.';
+  return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="big">Tren '+esc(x.n)+'</span>'+st+(x.added?'<span class="st">Servicio especial</span>':'')+'</div>'+
    '<div style="margin-top:6px">'+esc(sname(x.o))+' <b>'+hhmm(x.dep)+'</b> → '+esc(sname(x.d))+' <b>'+hhmm(x.arr)+'</b></div>'+
-   (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">Posición según horario, no real. Se sustituirá por la real al conectar el feed de Renfe.</div>':'')+
+   (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">'+srcTxt+'</div>':'')+
    '<table><thead><tr><th>Parada</th><th class="t">Llega</th><th class="t">Sale</th><th class="t">Retraso</th></tr></thead><tbody>'+rows+'</tbody></table>'+
    '<div class="links">'+
    (x.prev?'<button type="button" data-go="'+esc(x.prev.t.n)+'|'+esc(x.prev.t.l)+'">← Tren anterior '+esc(x.prev.t.n)+'</button>':'<span class="est">Sin tren anterior estimado en la terminal.</span>')+
    (x.next?'<button type="button" data-go="'+esc(x.next.t.n)+'|'+esc(x.next.t.l)+'">Tren siguiente '+esc(x.next.t.n)+' →</button>':'')+'</div>'+
-   (x.prev?'<div class="est">Anterior (estimado): '+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+'; el tren sale '+x.prev.gap+' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>':'')+
+   (x.prev?'<div class="est">Anterior (estimado): '+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?' (retraso '+Math.round(curDelay(x.prev.t))+' min)':'')+'; este tren sale '+x.prev.gap+' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>':'')+
    '<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>'+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+'" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>';
 }
-function openTrain(num,line,k,j){
+function openTrain(num,line,k,j,keep){
   var res=(D.day.byNum[num]||[]).filter(function(x){return !line||x.l===line});
-  var box=$('detail');
-  setTab('sched');
+  var box=$('detail');LV.open=[num,line,k,j];
+  if(!keep)setTab('sched');
   $('search').hidden=true;box.hidden=false;
   box.innerHTML='<div class="links" style="margin-bottom:0"><button type="button" id="back">← Volver a la lista</button></div>'+
     (res.length?res.map(function(x){return renderTrain(x,k,j)}).join(''):'<div class="card">No hay ningún tren de Rodalies con el número <b>'+esc(num)+'</b> el '+esc(D.day.date)+'.</div>');
   $('back').onclick=closeTrain;
   try{history.replaceState(null,'','#tren-'+num)}catch(e){}
-  window.scrollTo(0,0);
+  if(!keep)window.scrollTo(0,0);
 }
-function closeTrain(){
+function closeTrain(){LV.open=null;
   $('detail').hidden=true;$('search').hidden=false;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
 }
@@ -319,25 +317,29 @@ function drawMap(){
 }
 function drawTrains(){
   if(!D.day||!M.map||!M.line)return;
-  var line=M.line,c=color(line),today=isToday(),n=svc().min,cnt=0,selPos=null,selX=null;
+  var line=M.line,c=color(line),today=isToday(),cnt=0,nr=0,ne=0,selP=null,selX=null;
   M.trainLayer.clearLayers();
   if(today){
     D.day.list.forEach(function(x){
       if(x.l!==line)return;
-      var ps=trainPos(x,n);if(!ps)return;cnt++;
-      var sel=M.sel&&M.sel.n===x.n;if(sel){selPos=ps;selX=x}
-      L.circleMarker([ps.lat,ps.lon],{radius:sel?10:7,color:'#fff',weight:2.5,fillColor:sel?'#ffd400':c,fillOpacity:1,bubblingMouseEvents:false})
-        .bindTooltip(x.n,{permanent:true,interactive:true,direction:'right',offset:[8,0],className:'trlbl'})
+      var ps=livePos(x);if(!ps||ps.lat==null||(ps.state!=='stop'&&ps.state!=='move'))return;
+      cnt++;if(ps.src==='real')nr++;else if(ps.src==='est')ne++;
+      var sel=M.sel&&M.sel.n===x.n;if(sel){selP=ps;selX=x}
+      var late=ps.d!=null&&ps.d>=3,fill=sel?'#ffd400':(late?'#f59e0b':c);
+      var lbl=x.n+(ps.state==='stop'?' ⏸':' ➜')+(late?' +'+Math.round(ps.d):'');
+      L.circleMarker([ps.lat,ps.lon],{radius:sel?10:(ps.state==='stop'?8:6),color:'#fff',weight:ps.state==='stop'?4:2.5,dashArray:ps.src==='real'?null:'3 3',fillColor:fill,fillOpacity:1,bubblingMouseEvents:false})
+        .bindTooltip(lbl,{permanent:true,interactive:true,direction:'right',offset:[8,0],className:'trlbl'})
         .on('click',function(){M.sel={n:x.n};drawTrains()}).addTo(M.trainLayer);
     });
   }
-  $('mnote').textContent=today?(cnt+' tren'+(cnt===1?'':'es')+' en circulación ahora según horario. Se actualiza cada 10 s.'):'El mapa solo muestra trenes en el día de hoy.';
-  if(selX&&selPos){
-    $('mpick').innerHTML='<div class="card" style="margin:10px 0 0"><div class="hd"><span class="badge" style="background:'+c+'">'+esc(selX.l)+'</span><span class="big">Tren '+esc(selX.n)+'</span></div>'+
-      '<div style="margin-top:4px">'+esc(sname(selX.o))+' '+hhmm(selX.dep)+' → '+esc(sname(selX.d))+' '+hhmm(selX.arr)+'</div><div class="pos">'+esc(selPos.txt)+'</div>'+
+  $('mnote').textContent=today?(cnt+' tren'+(cnt===1?'':'es')+' en circulación ahora'+(LV.ok?' · '+nr+' con GPS real, '+ne+' estimados con el retraso del feed, el resto según horario':' según horario')+'. ⏸ parado en estación, ➜ en trayecto. Naranja: retraso de 3 min o más. Se actualiza cada 20 s.'):'El mapa solo muestra trenes en el día de hoy.';
+  if(selX&&selP){
+    var d=selP.d,srcTxt=selP.src==='real'?'Posición real (GPS)'+(selP.ts?' · actualizada a las '+clock(selP.ts,true):'')+'.':selP.src==='est'?'Posición estimada con el retraso del feed.':'Posición según horario, no real.';
+    $('mpick').innerHTML='<div class="card" style="margin:10px 0 0"><div class="hd"><span class="badge" style="background:'+c+'">'+esc(selX.l)+'</span><span class="big">Tren '+esc(selX.n)+'</span><span class="st '+(selP.k||'')+'">'+selP.st+'</span></div>'+
+      '<div style="margin-top:4px">'+esc(sname(selX.o))+' '+hhmm(selX.dep)+' → '+esc(sname(selX.d))+' '+hhmm(selX.arr)+'</div><div class="pos">'+esc(selP.txt)+'</div>'+
       '<div class="links"><button type="button" data-go="'+esc(selX.n)+'|'+esc(selX.l)+'">Ver ficha y paradas</button>'+
-      '<a href="https://www.google.com/maps?q='+selPos.lat.toFixed(5)+','+selPos.lon.toFixed(5)+'" target="_blank" rel="noopener">Ver posición en Google Maps</a></div>'+
-      '<div class="est">Posición según horario, no real. Se sustituirá por la real al conectar el feed de Renfe.</div></div>';
+      '<a href="https://www.google.com/maps?q='+selP.lat.toFixed(5)+','+selP.lon.toFixed(5)+'" target="_blank" rel="noopener">Ver posición en Google Maps</a></div>'+
+      '<div class="est">'+srcTxt+'</div></div>';
   }else $('mpick').innerHTML=today&&cnt?'<div class="est">Toca un tren para ver su información.</div>':'';
 }
 function initMap(){
@@ -377,6 +379,165 @@ function setupAC(id){
   sync();
 }
 
+
+/* ---- Tiempo real: feeds GTFS-RT de Renfe (JSON) ---- */
+var FEED={tu:'https://gtfsrt.renfe.com/trip_updates.json',vp:'https://gtfsrt.renfe.com/vehicle_positions.json'};
+var LV={by:{},extra:[],extraDate:'',ok:false,err:'',ts:0,matched:0,vpm:0,ntu:0,nvp:0,unm:[],unmVp:[],tuIds:[],vpIds:[],tuSample:'',vpSample:'',vpErr:'',open:null,timer:null};
+function mdMin(epoch,date){
+  var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(epoch*1000)),o={};
+  p.forEach(function(x){o[x.type]=x.value});
+  var ld=Date.UTC(+o.year,+o.month-1,+o.day)/864e5,sd=Date.UTC(+date.slice(0,4),+date.slice(5,7)-1,+date.slice(8,10))/864e5;
+  return (ld-sd)*1440+(+o.hour)*60+(+o.minute)+(+o.second)/60;
+}
+function idxById(){if(!D.idById){D.idById={};D.meta.stops.forEach(function(s,i){D.idById[String(s[0])]=i})}return D.idById}
+function parseTrip(tid,rid){
+  var n=null,l=null,m=/(\d{3,6})R([A-Z]*\d+[A-Z]*)$/.exec(tid||'');
+  if(m){n=m[1];l='R'+m[2]}else{m=/(\d{4,6})$/.exec(tid||'');if(m)n=m[1]}
+  if(rid){var r=String(rid).replace(/^\d+T\d+/,'');if(/^R/.test(r))l=r}
+  return {n:n,l:l};
+}
+function pickStatic(pt){
+  var c=D.day.byNum[pt.n]||[];if(!c.length)return null;
+  if(pt.l){for(var i=0;i<c.length;i++)if(c[i].l===pt.l)return c[i]}
+  return c[0];
+}
+function stuDelay(stu,r,date){
+  var a=stu.arrival,d=stu.departure;
+  if(a&&a.delay!=null)return +a.delay/60;
+  if(d&&d.delay!=null)return +d.delay/60;
+  if(r&&a&&a.time!=null)return mdMin(+a.time,date)-r[1];
+  if(r&&d&&d.time!=null)return mdMin(+d.time,date)-r[2];
+  return null;
+}
+function makeExtra(pt,u,idx,date){
+  var p=[];
+  (u.stopTimeUpdate||[]).forEach(function(s){
+    var si=s.stopId!=null?idx[String(s.stopId)]:null;if(si==null)return;
+    var a=s.arrival&&s.arrival.time!=null?mdMin(+s.arrival.time,date):null,d=s.departure&&s.departure.time!=null?mdMin(+s.departure.time,date):null;
+    if(a==null&&d==null)return;if(a==null)a=d;if(d==null)d=a;p.push([si,a,d]);
+  });
+  if(p.length<2)return null;
+  return {n:pt.n,l:pt.l||'R?',p:p,o:p[0][0],d:p[p.length-1][0],dep:p[0][2],arr:p[p.length-1][1],prev:null,next:null,added:true};
+}
+function applyExtras(){
+  if(!D.day||!LV.extra.length||LV.extraDate!==D.day.date)return;
+  LV.extra.forEach(function(x){D.day.list.push(x);(D.day.byNum[x.n]=D.day.byNum[x.n]||[]).push(x)});
+}
+function applyFeeds(tu,vp){
+  var date=D.day.date,idx=idxById(),now=Date.now()/1000;
+  LV.by={};LV.extra=[];LV.extraDate=date;LV.unm=[];LV.unmVp=[];LV.matched=0;LV.vpm=0;LV.ntu=0;LV.nvp=0;LV.tuIds=[];LV.vpIds=[];
+  buildDay(date);
+  var tes=(tu&&tu.entity)||[],ves=(vp&&vp.entity)||[];
+  LV.tuSample=tes.length?JSON.stringify(tes[0]).slice(0,700):'';LV.vpSample=ves.length?JSON.stringify(ves[0]).slice(0,700):'';
+  tes.forEach(function(e){
+    var u=e.tripUpdate;if(!u||!u.trip)return;LV.ntu++;
+    var tr=u.trip,pt=parseTrip(tr.tripId,tr.routeId),rel=tr.scheduleRelationship||'SCHEDULED',x=pt.n?pickStatic(pt):null;
+    if(LV.tuIds.length<4)LV.tuIds.push(tr.tripId);
+    if(!x&&rel==='ADDED'&&pt.n){x=makeExtra(pt,u,idx,date);if(x)LV.extra.push(x)}
+    if(!x){if(LV.unm.length<4)LV.unm.push(tr.tripId||'?');return}
+    LV.matched++;
+    var rec=LV.by[x.l+'|'+x.n]=LV.by[x.l+'|'+x.n]||{};
+    rec.cancel=(rel==='CANCELED'||rel==='CANCELLED');rec.added=(rel==='ADDED');rec.sd={};rec.cur=null;
+    var curSet=false,last=null;
+    (u.stopTimeUpdate||[]).forEach(function(s){
+      var si=s.stopId!=null?idx[String(s.stopId)]:null,r=null;
+      if(si!=null)for(var i=0;i<x.p.length;i++)if(x.p[i][0]===si){r=x.p[i];break}
+      var dl=stuDelay(s,r,date);if(dl==null)return;
+      if(si!=null)rec.sd[si]=dl;last=dl;
+      var te=+((s.departure&&s.departure.time)||(s.arrival&&s.arrival.time)||0);
+      if(!curSet&&te>=now-60){rec.cur=dl;curSet=true}
+    });
+    if(!curSet&&last!=null)rec.cur=last;
+    if(x.added&&rec.cur==null)rec.cur=0;
+  });
+  applyExtras();
+  ves.forEach(function(e){
+    var v=e.vehicle;if(!v||!v.trip||!v.position)return;LV.nvp++;
+    if(LV.vpIds.length<4)LV.vpIds.push(v.trip.tripId);
+    var pt=parseTrip(v.trip.tripId,v.trip.routeId),x=pt.n?pickStatic(pt):null;
+    if(!x){if(LV.unmVp.length<4)LV.unmVp.push(v.trip.tripId||'?');return}
+    var ts=+v.timestamp||0;if(ts&&now-ts>300)return;
+    var k=x.l+'|'+x.n,rec=LV.by[k]=LV.by[k]||{sd:{},cur:null};
+    rec.vp={lat:+v.position.latitude,lon:+v.position.longitude,st:v.currentStatus||'',sid:v.stopId!=null?String(v.stopId):'',ts:ts};LV.vpm++;
+  });
+}
+function liveOf(x){return isToday()?(LV.by[x.l+'|'+x.n]||null):null}
+function isCancel(x){var r=liveOf(x);return !!(r&&r.cancel)}
+function curDelay(x){var r=liveOf(x);return r&&r.cur!=null?r.cur:null}
+function delayAt(x,i){
+  var r=liveOf(x);if(!r||!r.sd)return null;var d=null;
+  for(var q=0;q<=i&&q<x.p.length;q++){var v=r.sd[x.p[q][0]];if(v!=null)d=v}
+  return d;
+}
+function dlay(x,k){var d=delayAt(x,k);if(d==null)return '';d=Math.round(d);return d>=1?' <span class="dl">+'+d+'′</span>':''}
+function posEst(x,na,d){
+  var p=x.p,st=D.meta.stops,i,a,b,f;
+  if(na<x.dep)return {state:'pend',row:-1,txt:'Aún no ha salido. Sale de '+sname(x.o)+' a las '+hhmm(x.dep+d)+'.'};
+  if(na>x.arr)return {state:'done',row:p.length-1,txt:'Ha terminado el recorrido en '+sname(x.d)+'.'};
+  for(i=0;i<p.length;i++){
+    a=st[p[i][0]];
+    if(na>=p[i][1]&&na<=p[i][2])return {state:'stop',row:i,lat:a[2],lon:a[3],txt:'Parado en '+a[1]+' (sale a las '+hhmm(p[i][2]+d)+').'};
+    if(i<p.length-1&&na>p[i][2]&&na<p[i+1][1]){
+      b=st[p[i+1][0]];f=(na-p[i][2])/(p[i+1][1]-p[i][2]);
+      return {state:'move',row:i+0.5,lat:a[2]+(b[2]-a[2])*f,lon:a[3]+(b[3]-a[3])*f,txt:'Entre '+a[1]+' y '+b[1]+'. Próxima parada: '+b[1]+' a las '+hhmm(p[i+1][1]+d)+'.'};
+    }
+  }
+  return null;
+}
+function livePos(x){
+  if(!isToday())return null;
+  var r=liveOf(x),d=curDelay(x),dd=d==null?0:d,n=svc().min,e;
+  if(r&&r.cancel)return {state:'cancel',row:-1,txt:'Este tren está cancelado.',st:'Cancelado',k:'bad',src:'',d:null};
+  e=posEst(x,n-dd,dd);if(!e)return null;
+  var out={state:e.state,row:e.row,txt:e.txt,lat:e.lat,lon:e.lon,d:d,src:(d!=null)?'est':'horario'};
+  var vp=r&&r.vp;
+  if(vp&&isFinite(vp.lat)&&isFinite(vp.lon)){
+    var si=vp.sid?idxById()[vp.sid]:null,nm=si!=null?sname(si):'',row=-1;
+    if(si!=null)for(var i=0;i<x.p.length;i++)if(x.p[i][0]===si){row=i;break}
+    out.lat=vp.lat;out.lon=vp.lon;out.src='real';out.ts=vp.ts;
+    if(vp.st==='STOPPED_AT'){out.state='stop';out.txt=nm?'Parado en '+nm+'.':'Parado en estación.';if(row>=0)out.row=row}
+    else{out.state='move';out.txt=nm?(vp.st==='INCOMING_AT'?'Llegando a ':'En camino a ')+nm+'.':'En circulación.';if(row>=0)out.row=row-0.5}
+  }
+  if(out.state==='pend'){out.st='Pendiente de salir';out.k='pend'}
+  else if(out.state==='done'){out.st='Finalizado';out.k=''}
+  else{
+    var late=d!=null&&d>=3;
+    out.st='En circulación'+(d!=null?(late?' · +'+Math.round(d)+' min':' · en hora'):' (según horario)');
+    out.k=late?'late':'live';
+  }
+  return out;
+}
+function liveBar(){
+  var b=$('livebar');
+  if(!isToday()){b.className='warn';b.textContent='El tiempo real solo se aplica al día de hoy.'}
+  else if(LV.ok){b.className='warn okk';b.innerHTML='<b>Tiempo real activo</b> · actualizado a las '+clock(LV.ts/1000,true)+' · '+LV.matched+' trenes con datos de retraso · '+LV.vpm+' con posición GPS'}
+  else{b.className='warn';b.innerHTML='<b>Sin datos en vivo</b>: '+esc(LV.err||'conectando…')+' Se muestran los horarios y posiciones según horario.'}
+  $('diagtxt').textContent=JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1);
+}
+function afterLive(){
+  liveBar();
+  if(!$('search').hidden)search();
+  if(!$('detail').hidden&&LV.open&&!$('view-sched').hidden)openTrain(LV.open[0],LV.open[1],LV.open[2],LV.open[3],true);
+  if(!$('view-map').hidden)drawTrains();
+}
+function fetchJson(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function refreshLive(force){
+  if(!D.day)return;
+  if(!isToday()){if(Object.keys(LV.by).length||LV.extra.length){LV.by={};LV.extra=[];buildDay(D.day.date)}liveBar();return}
+  if(document.hidden&&!force)return;
+  Promise.all([fetchJson(FEED.tu),fetchJson(FEED.vp).catch(function(e){LV.vpErr=String((e&&e.message)||e);return {entity:[]}})]).then(function(a){
+    try{applyFeeds(a[0],a[1]);LV.ok=true;LV.err='';LV.ts=Date.now()}catch(e){LV.ok=false;LV.err='Error al interpretar el feed: '+e.message+'.'}
+    afterLive();
+  }).catch(function(e){
+    LV.ok=false;LV.err='No se pudo leer el feed de Renfe ('+((e&&e.message)||e)+'). Puede que Renfe no permita leerlo desde esta web.';afterLive();
+  });
+}
+function startLive(){
+  refreshLive(true);
+  if(!LV.timer)LV.timer=setInterval(refreshLive,20000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshLive(true)});
+}
+
 /* ---- Eventos ---- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-go]');if(!el)return;
@@ -388,7 +549,7 @@ $('go').onclick=function(){var n=$('num').value.trim();if(n)openTrain(n,$('line'
 $('num').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click()});
 ['org','dst'].forEach(function(id){$(id).addEventListener('input',function(){if(id==='org')updateLists();search()})});
 $('line').onchange=function(){updateLists();search()};
-$('date').onchange=function(){buildDay($('date').value);updateLists();search();M.vb=null};
+$('date').onchange=function(){buildDay($('date').value);updateLists();search();refreshLive(true)};
 
 Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('trips.json').then(function(r){return r.json()}),fetch('patterns.json').then(function(r){return r.json()})]).then(function(a){
   D.meta=a[0];D.trips=a[1];a[2].forEach(function(p){D.pats[p[0]]=p[1]});
@@ -399,7 +560,7 @@ Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('trips.
   var ls={};D.trips.forEach(function(x){ls[x[1]]=1});
   $('line').innerHTML='<option value="">Todas</option>'+Object.keys(ls).sort(function(a,b){return a.localeCompare(b,'es',{numeric:true})}).map(function(l){return '<option>'+esc(l)+'</option>'}).join('');
   $('sub').textContent='Horarios oficiales de Renfe (datos abiertos, generados el '+D.meta.generated+'). Estado y posición calculados según horario.';
-  buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');
+  buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');startLive();
   var m=/^#tren-(\d+)$/.exec(location.hash);if(m)openTrain(m[1],'',-1,-1);
 }).catch(function(){$('sub').textContent='No se han podido cargar los horarios.'});
 })();
