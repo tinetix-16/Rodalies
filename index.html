@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220b"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 </head>
 <body>
 <style>
@@ -918,12 +918,44 @@ function renderFavs(){
   if(!SB){b.innerHTML=__('<p class="note">Las cuentas todavía no están activadas en esta web.</p>');return}
   if(!USER){b.innerHTML=__('<p class="note">Entra en tu cuenta para guardar trenes, trayectos y líneas favoritas.</p><button class="pri" type="button" data-t="acct">Entrar o crear cuenta</button>');return}
   if(FAVERR){b.innerHTML=__('<div class="err">No se pudieron cargar los favoritos: ')+esc(FAVERR)+'</div>';return}
-  if(!FAVS.length){b.innerHTML=__('<p class="note">Aún no tienes favoritos. Busca un tren o un trayecto y pulsa ⭐ para guardarlo. Puedes elegir en qué días de la semana lo coges.</p><button type="button" data-t="sched">Buscar trenes</button>');return}
+  var addBtn='<div class="row" style="margin:0 0 8px"><button class="pri" type="button" id="fav-addroute">'+__('➕ Añadir trayecto')+'</button></div>';
+  if(!FAVS.length){b.innerHTML=addBtn+__('<p class="note">Aún no tienes favoritos. Busca un tren o un trayecto y pulsa ⭐ para guardarlo. Puedes elegir en qué días de la semana lo coges.</p><button type="button" data-t="sched">Buscar trenes</button>');$('fav-addroute').onclick=openRouteFav;return}
   var arr=FAVS.slice().sort(function(a,b){return (favToday(b)?1:0)-(favToday(a)?1:0)});
-  b.innerHTML=arr.map(function(f){
-    return '<div class="fv'+(favToday(f)?'':' off')+'"><span class="fi">'+favIcon(f)+'</span><div class="ft"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+esc(favSub(f))+'</span></div>'+
+  b.innerHTML=addBtn+'<div class="note" style="margin:0 0 4px">'+__('Toca un trayecto para ver los próximos trenes.')+'</div>'+arr.map(function(f){
+    return '<div class="fv'+(favToday(f)?'':' off')+'"><span class="fi">'+favIcon(f)+'</span><div class="ft" data-favopen="'+f.id+'" style="cursor:pointer"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+esc(favSub(f))+'</span></div>'+
       '<button type="button" data-favopen="'+f.id+__('">Ver</button><button type="button" data-favbell="')+f.id+'" aria-label="'+__('Avisos')+'">'+(f.notify?'🔔':'🔕')+'</button><button type="button" data-favdel="'+f.id+'" aria-label="'+__('Borrar')+'">✕</button></div>';
   }).join('')+__('<div class="note" style="margin-top:8px">Los favoritos de otros días aparecen atenuados.</div>');
+  $('fav-addroute').onclick=openRouteFav;
+}
+function openRouteFav(){
+  if(!SB||!USER){toast(__('Entra en tu cuenta para guardar favoritos.'));setTab('acct');return}
+  var names=[],seen={};D.meta.stops.forEach(function(st){var n=st[1];if(!seen[n]){seen[n]=1;names.push(n)}});names.sort(function(a,b){return a.localeCompare(b)});
+  var days=[],sh=document.createElement('div');sh.id='sheet';
+  sh.innerHTML='<div class="bg"></div><div class="pn"><h2>'+__('Añadir trayecto favorito')+'</h2>'+
+    '<datalist id="rt-dl">'+names.map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist>'+
+    '<div class="f"><label for="rt-o">'+__('Estación de origen')+'</label><input id="rt-o" list="rt-dl" autocomplete="off" placeholder="'+esc(__('Ej. Granollers Centre'))+'"></div>'+
+    '<div class="f" style="margin-top:8px"><label for="rt-d">'+__('Estación final')+'</label><input id="rt-d" list="rt-dl" autocomplete="off" placeholder="'+esc(__('Ej. Barcelona-Sants'))+'"></div>'+
+    '<div class="note" style="margin-top:8px">'+__('¿Qué días lo coges? (sin marcar = todos los días)')+'</div><div class="dchips" id="rt-days">'+DL.map(function(l,i){return '<button type="button" data-d="'+(i+1)+'" aria-label="'+DN[i]+'">'+l+'</button>'}).join('')+'</div>'+
+    '<label class="opt" style="margin-top:6px"><input type="checkbox" id="rt-not" checked><span>'+__('Avisarme de averías e incidencias')+'</span></label>'+
+    '<div class="f" style="margin-top:6px"><label for="rt-l">'+__('Nombre (opcional)')+'</label><input id="rt-l" maxlength="40" placeholder="'+esc(__('Ej. Trabajo, ida de los miércoles'))+'"></div>'+
+    '<div id="rt-err"></div><div class="row" style="margin-top:12px"><button class="pri" id="rt-ok" type="button">'+__('Guardar')+'</button><button id="rt-no" type="button">'+__('Cancelar')+'</button></div></div>';
+  document.body.appendChild(sh);
+  function close(){sh.remove()}
+  sh.querySelector('.bg').onclick=close;$('rt-no').onclick=close;
+  $('rt-days').onclick=function(e){var b=e.target.closest('button');if(!b)return;b.classList.toggle('on');var d=+b.getAttribute('data-d'),i=days.indexOf(d);if(i<0)days.push(d);else days.splice(i,1)};
+  function canon(v){v=norm(v.trim());if(!v)return null;for(var i=0;i<names.length;i++)if(norm(names[i])===v)return names[i];return null}
+  $('rt-ok').onclick=function(){
+    var o=canon($('rt-o').value),dv=$('rt-d').value.trim(),dd=dv?canon(dv):null,er=$('rt-err');
+    if(!o){er.innerHTML='<div class="err">'+__('No reconozco esa estación de origen. Elige una de la lista.')+'</div>';return}
+    if(dv&&!dd){er.innerHTML='<div class="err">'+__('No reconozco esa estación final. Elige una de la lista.')+'</div>';return}
+    if(dd&&dd===o){er.innerHTML='<div class="err">'+__('El origen y el final no pueden ser la misma estación.')+'</div>';return}
+    var row={kind:'route',origin:o,dest:dd,line:null,days:days.slice().sort(),notify:$('rt-not').checked,label:$('rt-l').value.trim()||null};
+    $('rt-ok').disabled=true;
+    SB.from('favorites').insert(row).select().then(function(r){
+      if(r.error){$('rt-ok').disabled=false;er.innerHTML='<div class="err">'+esc(__('No se pudo guardar: ')+r.error.message)+'</div>';return}
+      close();toast(__('Favorito guardado.'));loadFavs();
+    });
+  };
 }
 function favById(id){for(var i=0;i<FAVS.length;i++)if(FAVS[i].id===id)return FAVS[i];return null}
 function openFav(f){
@@ -932,7 +964,8 @@ function openFav(f){
     if(!c){toast(__('El tren')+' '+f.train_num+' '+__('no circula en el día seleccionado.'));return}
     setTab('sched');openTrain(c.n,c.l,null,null);
   }else if(f.kind==='route'){
-    setTab('sched');$('line').value=f.line||'';$('org').value=f.origin||'';$('dst').value=f.dest||'';
+    setTab('sched');var td=svc().date;if(D.day.date!==td&&$('date').querySelector('option[value="'+td+'"]')){$('date').value=td;buildDay(td);refreshLive(true)}
+    $('line').value=f.line||'';$('org').value=f.origin||'';$('dst').value=f.dest||'';
     $('org').parentNode.classList.toggle('has',!!f.origin);$('dst').parentNode.classList.toggle('has',!!f.dest);
     if(!$('detail').hidden)closeTrain();
     updateLists();search();
