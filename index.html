@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=13"></script>
+<script src="i18n.js?v=14"></script>
 </head>
 <body>
 <style>
@@ -64,6 +64,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .tabs button.on{background:var(--tx);color:var(--bg)}
 .mini{padding:6px 10px;font-size:.82rem;border-radius:99px}
 .fv{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd)}.fv:last-child{border-bottom:0}
+.big2{font-size:1.5rem;font-weight:800;line-height:1.2}.prog{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:var(--ac);border-radius:99px;transition:width .6s}
 .cd{display:inline-block;background:rgba(217,72,15,.13);color:var(--ac);font-weight:700;border-radius:999px;padding:2px 10px;font-size:.78rem;white-space:nowrap}
 .fgh{margin:14px 0 2px;font-size:.95rem;padding-bottom:4px;border-bottom:2px solid var(--ac)}.fgh .note{font-weight:500}
 .fv .fi{font-size:1.4rem}.fv .ft{flex:1;min-width:0}.fv .ft b{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
@@ -124,13 +125,14 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   </section>
   <section id="view-fav" hidden><div class="card"><h2>⭐ Mis favoritos</h2><div id="favlist"></div></div></section>
   <section id="view-acct" hidden><div class="card" id="acctbox"></div></section>
+  <section id="view-trip" hidden><div class="card" id="tripbox"></div></section>
   <section id="view-notif" hidden><div class="card"><h2>🔔 Notificaciones</h2><div id="notbox"></div></div></section>
   <section id="view-admin" hidden><div class="card"><h2>🛠️ Administración</h2><div id="admbox"></div></div></section>
   <section id="view-set" hidden><div class="card"><h2>⚙️ Ajustes</h2><div id="setbox"></div></div></section>
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 01:30 · menú Notificaciones</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 02:10 · compartir mi viaje</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -406,7 +408,7 @@ function renderTrain(x,k,j){
    (x.prev?__('<div class="est">Anterior (estimado): ')+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?__(' (retraso ')+Math.round(curDelay(x.prev.t))+' min)':'')+__('; este tren sale ')+x.prev.gap+__(' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>'):'')+
    (isAdmin()?__('<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">')+esc(diagStr())+'</pre></details>':'')+
    __('<div class="est">Se actualiza solo cada 10 s · última vez a las ')+clock(Date.now()/1000,true)+(LV.ok?__(' (feed de las ')+clock(LV.ts/1000,true)+')':'')+__('. <button type="button" id="refnow">Actualizar ya</button></div>')+
-    __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button>')+'<button type="button" data-share="'+esc(x.n)+'|'+esc(x.l)+'">'+__('📤 Compartir tren')+'</button>'+(flag('refund')?__('<button type="button" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button>'):'')+'</div>'+
+    __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button>')+'<button type="button" data-share="'+esc(x.n)+'|'+esc(x.l)+'">'+__('📤 Compartir tren')+'</button><button type="button" data-trip="'+esc(x.n)+'|'+esc(x.l)+'|'+(k>=0?k:0)+'|'+(j>0?j:x.p.length-1)+'">'+__('📍 Compartir mi viaje')+'</button>'+(flag('refund')?__('<button type="button" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button>'):'')+'</div>'+
    __('<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>')+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+__('" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>');
 }
@@ -434,7 +436,7 @@ var SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapS
 var REF='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 function setTab(w){
   if(w==='admin'&&!isAdmin())w='home';
-  ['home','sched','map','pass','fav','acct','set','admin','notif','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
+  ['home','sched','map','pass','fav','acct','set','admin','notif','trip','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
   closeDrawer();
   if(w==='home'||w==='pass'||w==='about'||w==='fav'||w==='acct'||w==='set'){renderPass();window.scrollTo(0,0)}
   if(w==='fav')renderFavs();if(w==='acct')renderAcct();if(w==='set')renderSettings();if(w==='admin'){renderAdmin();window.scrollTo(0,0)}if(w==='notif'){renderNotif();window.scrollTo(0,0)}
@@ -764,8 +766,8 @@ function mountTrainMap(x){
   det.addEventListener('toggle',function(){LV.tmOpen=det.open;if(det.open)drawTrainMap(x,true)});
   if(det.open)drawTrainMap(x,false);
 }
-function drawTrainMap(x,fit){
-  var slot=document.querySelector('#detail #tm-slot');if(!slot||typeof L==='undefined')return;
+function drawTrainMap(x,fit,shared){
+  var slot=document.querySelector((shared?'#view-trip':'#detail')+' #tm-slot');if(!slot||typeof L==='undefined')return;
   if(!TMAP.node){
     TMAP.node=document.createElement('div');TMAP.node.style.cssText='height:280px;border-radius:12px;margin-top:8px;z-index:0';
     slot.appendChild(TMAP.node);
@@ -795,6 +797,7 @@ function afterLive(){
   if(!$('search').hidden)search();
   if(!$('detail').hidden&&LV.open&&!$('view-sched').hidden)openTrain(LV.open[0],LV.open[1],LV.open[2],LV.open[3],true);
   if(!$('view-map').hidden)drawTrains();
+  if(!$('view-trip').hidden&&SH)renderShared();
   if(!$('view-home').hidden&&typeof renderHomeFav==='function')renderHomeFav();
 }
 var DEFPX='https://rodalies.tinetix.workers.dev';
@@ -1361,6 +1364,70 @@ function renderNotif(){
   $('np-c').onchange=function(){NP.cancels=this.checked;saveNotifPrefs()};
   $('np-i').onchange=function(){NP.incidents=this.checked;saveNotifPrefs()};
 }
+
+/* ---- Compartir mi viaje (enlace en directo) ---- */
+var SH=null;
+function tripUrl(x,k,j){return location.origin+location.pathname+'#v='+x.n+','+x.l+','+D.meta.stops[x.p[k][0]][0]+','+D.meta.stops[x.p[j][0]][0]+','+D.day.date}
+function openShareTrip(n,l,k,j){
+  var x=(D.day.byNum[n]||[]).filter(function(t){return !l||t.l===l})[0];if(!x)return;
+  k=Math.min(+k,x.p.length-2);j=Math.max(+j,k+1);
+  var sh=document.createElement('div');sh.id='sheet';
+  function opts(from,to,sel){var o='';for(var i=from;i<=to;i++)o+='<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(sname(x.p[i][0]))+' · '+hhmm(x.p[i][1])+'</option>';return o}
+  sh.innerHTML='<div class="bg"></div><div class="pn"><h2>'+__('📍 Compartir mi viaje')+'</h2><div class="note">'+__('Quien reciba el enlace verá en directo dónde va tu tren y a qué hora llegas. No necesita cuenta.')+'</div>'+
+    '<div class="f" style="margin-top:8px"><label for="st-o">'+__('Subo en')+'</label><select id="st-o">'+opts(0,x.p.length-2,k)+'</select></div>'+
+    '<div class="f"><label for="st-d">'+__('Bajo en')+'</label><select id="st-d">'+opts(k+1,x.p.length-1,j)+'</select></div>'+
+    '<div class="row" style="margin-top:12px"><button class="pri" id="st-ok" type="button">'+__('Compartir enlace')+'</button><button id="st-no" type="button">'+__('Cancelar')+'</button></div></div>';
+  document.body.appendChild(sh);
+  var so=sh.querySelector('#st-o'),sd=sh.querySelector('#st-d');
+  so.onchange=function(){var o=+so.value,cur=+sd.value;sd.innerHTML=opts(o+1,x.p.length-1,Math.max(cur,o+1))};
+  sh.querySelector('#st-no').onclick=sh.querySelector('.bg').onclick=function(){sh.remove()};
+  sh.querySelector('#st-ok').onclick=function(){
+    var o=+so.value,d=+sd.value,url=tripUrl(x,o,d);
+    var tx=__('Voy en el tren')+' '+x.n+' ('+x.l+'): '+sname(x.p[o][0])+' '+hhmm(x.p[o][2])+' → '+sname(x.p[d][0])+' '+hhmm(x.p[d][1])+'.';
+    sh.remove();
+    if(navigator.share)navigator.share({title:__('Mi viaje en tren'),text:tx+' '+__('Sigue mi viaje en directo:'),url:url}).catch(function(){});
+    else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx+'\n'+__('Sigue mi viaje en directo:')+' '+url).then(function(){toast(__('Enlace copiado.'))},function(){window.prompt(__('Copia este enlace:'),url)});
+    else window.prompt(__('Copia este enlace:'),url);
+  };
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-trip]');if(b){var p=b.getAttribute('data-trip').split('|');openShareTrip(p[0],p[1],p[2],p[3])}});
+function stopIdxById(x,sid){for(var i=0;i<x.p.length;i++)if(D.meta.stops[x.p[i][0]][0]===sid)return i;return -1}
+function renderShared(){
+  var b=$('tripbox');if(!b||!SH)return;
+  var x=(D.day.byNum[SH.n]||[]).filter(function(t){return !SH.l||t.l===SH.l})[0];
+  var k=x?stopIdxById(x,SH.o):-1,j=x?stopIdxById(x,SH.d):-1;
+  if(!x||k<0||j<=k){b.innerHTML='<h2>'+__('📍 Viaje compartido')+'</h2><p class="note">'+__('No se ha podido encontrar este viaje. Puede que el enlace sea antiguo.')+'</p><button class="pri" type="button" data-t="home">'+__('Ir al inicio')+'</button>';return}
+  var today=isToday(),pos=today?livePos(x):null,dl=today?(delayAt(x,j)!=null?delayAt(x,j):curDelay(x)):null,dd=dl==null?0:Math.max(0,Math.round(dl));
+  var arrAt=x.p[j][1]+dd,left=arrAt-svc().min,cancel=today&&isCancel(x);
+  var pr=0;
+  if(pos){if(pos.state==='done'||pos.row>=j)pr=100;else if(pos.state!=='pend'&&pos.row>=0)pr=Math.max(0,Math.min(100,(pos.row-k)/(j-k)*100))}
+  var st=cancel?'<span class="st bad">'+__('Cancelado')+'</span>':(pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':'');
+  var eta=cancel?'':(today&&left>-1?(left<1?__('Llega ahora'):(left>=60?T('Llega en {h} h {m} min',{h:Math.floor(left/60),m:Math.floor(left)%60}):T('Llega en {n} min',{n:Math.floor(left)}))):'');
+  var rows='';
+  for(var i=k;i<=j;i++){
+    var past=today&&pos&&pos.row>=0&&(pos.row%1!==0?i<=Math.floor(pos.row):i<pos.row);
+    rows+='<tr class="'+(past?'past':'')+(pos&&pos.row===i?' here':'')+'"><td>'+esc(sname(x.p[i][0]))+(i===k?__(' ·origen'):'')+(i===j?__(' ·destino'):'')+'</td><td class="t">'+tmc(x.p[i][1],today?delayAt(x,i):null)+'</td></tr>';
+  }
+  b.innerHTML='<h2>'+__('📍 Viaje compartido')+'</h2>'+
+    '<div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="big">'+__('Tren')+' '+esc(x.n)+'</span>'+st+'</div>'+
+    (today?'':'<div class="warn">'+T('Este viaje es del {d}.',{d:new Date(D.day.date+'T12:00:00').toLocaleDateString(LOC[LANG],{weekday:'long',day:'numeric',month:'long'})})+'</div>')+
+    '<div class="big2" style="margin-top:10px">'+__('Llega a')+' '+esc(sname(x.p[j][0]))+'<br>'+(dd>=1?'<b class="es2">'+hhmm(arrAt)+'</b> <s class="old">'+hhmm(x.p[j][1])+'</s> <span class="dl">+'+dd+'′</span>':hhmm(x.p[j][1]))+'</div>'+
+    (eta?'<div style="margin-top:6px"><span class="cd" style="font-size:.95rem;padding:4px 14px">⏳ '+eta+'</span></div>':'')+
+    '<div class="prog"><i style="width:'+pr+'%"></i></div>'+
+    '<div class="note">'+esc(sname(x.p[k][0]))+' '+hhmm(x.p[k][2])+' → '+esc(sname(x.p[j][0]))+'</div>'+
+    (pos&&!cancel?'<div class="pos" style="margin-top:8px">'+esc(pos.txt)+'</div>':'')+
+    '<details class="tmd" style="margin-top:10px" open><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
+    '<table style="margin-top:8px"><thead><tr><th>'+__('Parada')+'</th><th class="t">'+__('Llega')+'</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="links"><button type="button" data-go="'+esc(x.n)+'|'+esc(x.l)+'">'+__('Ver ficha completa')+'</button><button type="button" data-t="home">'+__('Ir al inicio')+'</button></div>'+
+    '<div class="est">'+__('Se actualiza solo cada 10 s.')+'</div>';
+  drawTrainMap(x,false,true);
+}
+function openSharedFromHash(){
+  var m=/^#v=([^,]+),([^,]+),([^,]+),([^,]+),(\d{4}-\d{2}-\d{2})$/.exec(location.hash);if(!m)return false;
+  SH={n:m[1],l:m[2],o:m[3],d:m[4],date:m[5]};
+  if(D.dates.indexOf(SH.date)>=0&&D.day.date!==SH.date){buildDay(SH.date);$('date').value=SH.date}
+  setTab('trip');renderShared();return true;
+}
 function authInit(){
   document.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('[data-fav],[data-favopen],[data-favbell],[data-favdel]');if(!t)return;
@@ -1562,7 +1629,7 @@ Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('trips.
   $('line').innerHTML='<option value="">'+__('Todas')+'</option>'+Object.keys(ls).sort(function(a,b){return a.localeCompare(b,'es',{numeric:true})}).map(function(l){return '<option>'+esc(l)+'</option>'}).join('');
   $('sub').textContent=subText();
   buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');startLive();passInit();authInit();
-  offlineBar();i18nStatic();var m=/^#tren-(\d+)(?:-([A-Za-z0-9]+))?$/.exec(location.hash);if(m)openTrain(m[1],m[2]||'',-1,-1);
+  offlineBar();i18nStatic();if(openSharedFromHash()){i18nStatic();return}var m=/^#tren-(\d+)(?:-([A-Za-z0-9]+))?$/.exec(location.hash);if(m)openTrain(m[1],m[2]||'',-1,-1);
 }).catch(function(){$('sub').textContent=__('No se han podido cargar los horarios.')});
 })();
 </script>
