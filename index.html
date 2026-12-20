@@ -91,6 +91,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <button type="button" data-t="pass">🎫 Mi abono</button>
   <button type="button" data-t="acct">👤 Mi cuenta</button>
   <button type="button" data-t="set">⚙️ Ajustes</button>
+  <button type="button" data-t="admin" id="dn-admin" hidden>🛠️ Administración</button>
   <button type="button" data-t="about">ℹ️ Acerca de</button>
 </nav></div>
 
@@ -122,11 +123,12 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   </section>
   <section id="view-fav" hidden><div class="card"><h2>⭐ Mis favoritos</h2><div id="favlist"></div></div></section>
   <section id="view-acct" hidden><div class="card" id="acctbox"></div></section>
+  <section id="view-admin" hidden><div class="card"><h2>🛠️ Administración</h2><div id="admbox"></div></div></section>
   <section id="view-set" hidden><div class="card"><h2>⚙️ Ajustes</h2><div id="setbox"></div></div></section>
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 00:40 · actualización sin caché</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 01:00 · menú Administración</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -429,10 +431,11 @@ var M={line:'',sel:null,timer:null,map:null,lineLayer:null,trainLayer:null};
 var SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 var REF='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 function setTab(w){
-  ['home','sched','map','pass','fav','acct','set','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
+  if(w==='admin'&&!isAdmin())w='home';
+  ['home','sched','map','pass','fav','acct','set','admin','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
   closeDrawer();
   if(w==='home'||w==='pass'||w==='about'||w==='fav'||w==='acct'||w==='set'){renderPass();window.scrollTo(0,0)}
-  if(w==='fav')renderFavs();if(w==='acct')renderAcct();if(w==='set')renderSettings();
+  if(w==='fav')renderFavs();if(w==='acct')renderAcct();if(w==='set')renderSettings();if(w==='admin'){renderAdmin();window.scrollTo(0,0)}
   if(w==='map'){
     var lf=$('line').value,op=LV.open,ox=null;
     if(op){var c=(D.day.byNum[op[0]]||[]).filter(function(t){return t.l===op[1]})[0];if(c){ox=c;lf=c.l}}
@@ -684,7 +687,7 @@ function livePos(x){
 }
 var ADMIN_EMAIL='tinetix@gmail.com';
 function isAdmin(){return !!(USER&&USER.email&&USER.email.toLowerCase()===ADMIN_EMAIL)}
-function applyAdmin(){var d=$('diag');if(d)d.hidden=!isAdmin()}
+function applyAdmin(){var d=$('diag');if(d)d.hidden=!isAdmin();var n=$('dn-admin');if(n)n.hidden=!isAdmin();if(!isAdmin()&&$('view-admin')&&!$('view-admin').hidden)setTab('home')}
 function diagStr(){return JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,ruta:['worker','directo','allorigins','codetabs','thingproxy','corsproxy'][LV.route],intentos:LV.tried,conRetraso:LV.nd,sinParadaCoincidente:LV.nd0,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1)}
 function liveWhy(x){
   if(!isToday())return '';
@@ -1219,17 +1222,18 @@ function setFlag(name,on,text){
   var row={name:name,enabled:on,updated_at:new Date().toISOString()};if(text!=null)row.text_value=text;
   return SB.from('app_flags').upsert(row,{onConflict:'name'}).then(function(r){
     if(r.error){toast('No se pudo guardar: '+r.error.message);return}
-    FLAGS[name]={enabled:on,text:text!=null?text:(FLAGS[name]&&FLAGS[name].text)||''};applyFlags();renderSettings();toast('Guardado.');
+    FLAGS[name]={enabled:on,text:text!=null?text:(FLAGS[name]&&FLAGS[name].text)||''};applyFlags();renderAdmin();toast('Guardado.');
   });
 }
 function adminPanel(){
   if(!isAdmin())return '';
   var L=[['push','🔔 Notificaciones push (avisos de retraso e incidencias)'],['recents','🕘 Recientes'],['refund','🧾 Asistente Devolució Xpress'],['routefav','➕ Añadir trayectos favoritos']];
-  return '<div class="card" style="margin:14px 0 0"><b>🛠️ Administrador</b><div class="note">Estos interruptores afectan a todos los usuarios.</div>'+
+  return '<div class="note">Estos interruptores afectan a todos los usuarios.</div>'+
     L.map(function(x){return '<label class="opt"><input type="checkbox" data-flag="'+x[0]+'"'+(flag(x[0])?' checked':'')+'><span>'+x[1]+'</span></label>'}).join('')+
     '<div class="f" style="margin-top:10px"><label for="adm-bt">📣 Aviso para todos (banner en Inicio)</label><input id="adm-bt" maxlength="200" value="'+esc((FLAGS.banner&&FLAGS.banner.text)||'')+'" placeholder="Ej. Obras en la R2 este fin de semana"></div>'+
-    '<div class="row" style="margin-top:8px"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div></div>';
+    '<div class="row" style="margin-top:8px"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div>';
 }
+function renderAdmin(){var b=$('admbox');if(!b)return;b.innerHTML=adminPanel();adminBind()}
 function adminBind(){
   document.querySelectorAll('[data-flag]').forEach(function(c){c.onchange=function(){setFlag(c.getAttribute('data-flag'),c.checked)}});
   var on=$('adm-bon'),off=$('adm-boff');
@@ -1499,8 +1503,7 @@ function renderSettings(){
   b.innerHTML=__('<div class="note">Elige el idioma de la aplicación.</div><div class="dchips" style="margin:10px 0">')+
     Object.keys(LANGS).map(function(k){return '<button type="button" data-lang="'+k+'" class="'+(k===LANG?'on':'')+'" style="width:auto;border-radius:12px;padding:10px 16px">'+LANGS[k]+'</button>'}).join('')+
     '</div><div class="note">'+(USER?__('Se guarda en tu cuenta y se aplicará cada vez que entres.'):__('Entra en tu cuenta para guardar el idioma y que se aplique en todos tus dispositivos.'))+'</div>'+
-    (USER?'':__('<button type="button" class="mini" data-t="acct" style="margin-top:8px">Entrar o crear cuenta</button>'))+adminPanel();
-  adminBind();
+    (USER?'':__('<button type="button" class="mini" data-t="acct" style="margin-top:8px">Entrar o crear cuenta</button>'))+'';
 }
 
 /* ---- Eventos ---- */
