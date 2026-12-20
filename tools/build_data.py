@@ -87,7 +87,8 @@ for tid, grp in st.groupby('trip_id', sort=False):
     key = (line, num, json.dumps(p))
     if key not in pat:
         pat[key] = len(pats); pats.append([pat[key], p])
-    trips.append([num, line, row.service_id, pat[key]])
+    wc = int(row.wheelchair_accessible) if str(row.get('wheelchair_accessible', '')).strip() in ('1', '2') else 0
+    trips.append([num, line, row.service_id, pat[key], wc])
 
 # Comprobaciones: no publicar datos vacíos o rotos
 days_ok = sum(1 for v in datemap.values() if v)
@@ -98,7 +99,8 @@ names = stops.set_index('stop_id')
 stoplist = [None] * len(sid)
 for s, i in sid.items():
     n = names.loc[s]
-    stoplist[i] = [s, n.stop_name, round(float(n.stop_lat), 5), round(float(n.stop_lon), 5)]
+    wb = int(n.wheelchair_boarding) if str(n.get('wheelchair_boarding', '')).strip() in ('1', '2') else 0
+    stoplist[i] = [s, n.stop_name, round(float(n.stop_lat), 5), round(float(n.stop_lon), 5), wb]
 meta = {"generated": generated, "dates": datemap, "stops": stoplist, "colors": colors}
 if a.zip_sha:
     meta["zip_sha"] = a.zip_sha
