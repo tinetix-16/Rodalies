@@ -32,3 +32,6 @@ drop policy if exists "own favorites" on public.favorites;
 create policy "own favorites" on public.favorites for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 drop policy if exists "own subs" on public.push_subscriptions;
 create policy "own subs" on public.push_subscriptions for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.favorites to authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
