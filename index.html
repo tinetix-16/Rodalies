@@ -123,7 +123,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 20:50 · favoritos generales en inicio</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 21:05 · diagnóstico solo para administrador</p>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
   </section>
@@ -144,7 +144,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
       </details>
     </div>
     <div class="warn" id="livebar">Conectando con el feed de Renfe…</div>
-    <details id="diag" class="note"><summary>Diagnóstico del feed (para depurar)</summary><div style="margin:6px 0"><div class="est">Intermediario propio (Cloudflare Worker), opcional:</div><input id="fpx" placeholder="https://rodalies.TU-USUARIO.workers.dev" style="width:100%;box-sizing:border-box"><button type="button" id="fpxs">Guardar y reintentar</button></div><pre id="diagtxt" style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.72rem"></pre></details>
+    <details id="diag" class="note" hidden><summary>Diagnóstico del feed (para depurar)</summary><div style="margin:6px 0"><div class="est">Intermediario propio (Cloudflare Worker), opcional:</div><input id="fpx" placeholder="https://rodalies.TU-USUARIO.workers.dev" style="width:100%;box-sizing:border-box"><button type="button" id="fpxs">Guardar y reintentar</button></div><pre id="diagtxt" style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.72rem"></pre></details>
     <div id="results"></div>
   </div>
   <div id="detail" hidden></div>
@@ -375,7 +375,7 @@ function renderTrain(x,k,j){
    (x.prev?'<button type="button" data-go="'+esc(x.prev.t.n)+'|'+esc(x.prev.t.l)+__('">← Tren anterior ')+esc(x.prev.t.n)+'</button>':__('<span class="est">Sin tren anterior estimado en la terminal.</span>'))+
    (x.next?'<button type="button" data-go="'+esc(x.next.t.n)+'|'+esc(x.next.t.l)+__('">Tren siguiente ')+esc(x.next.t.n)+' →</button>':'')+'</div>'+
    (x.prev?__('<div class="est">Anterior (estimado): ')+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?__(' (retraso ')+Math.round(curDelay(x.prev.t))+' min)':'')+__('; este tren sale ')+x.prev.gap+__(' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>'):'')+
-   __('<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">')+esc(diagStr())+'</pre></details>'+
+   (isAdmin()?__('<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">')+esc(diagStr())+'</pre></details>':'')+
    __('<div class="est">Se actualiza solo cada 10 s · última vez a las ')+clock(Date.now()/1000,true)+(LV.ok?__(' (feed de las ')+clock(LV.ts/1000,true)+')':'')+__('. <button type="button" id="refnow">Actualizar ya</button></div>')+
     __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button><button type="button" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button></div>')+
    __('<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>')+
@@ -656,6 +656,9 @@ function livePos(x){
   }
   return out;
 }
+var ADMIN_EMAIL='tinetix@gmail.com';
+function isAdmin(){return !!(USER&&USER.email&&USER.email.toLowerCase()===ADMIN_EMAIL)}
+function applyAdmin(){var d=$('diag');if(d)d.hidden=!isAdmin()}
 function diagStr(){return JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,ruta:['worker','directo','allorigins','codetabs','thingproxy','corsproxy'][LV.route],intentos:LV.tried,conRetraso:LV.nd,sinParadaCoincidente:LV.nd0,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1)}
 function liveWhy(x){
   if(!isToday())return '';
@@ -1098,13 +1101,13 @@ function authInit(){
   if(!SB){AUTHREADY=true;renderAcct();renderFavs();renderHomeFav();renderPass();return}
   SB.auth.onAuthStateChange(function(ev,sess){
     setTimeout(function(){
-      USER=sess&&sess.user?sess.user:null;
+      USER=sess&&sess.user?sess.user:null;applyAdmin();
       if(ev==='PASSWORD_RECOVERY'){RECOVERY=true;setTab('acct')}
       if(ev==='SIGNED_IN'&&!RECOVERY&&!$('view-acct').hidden)setTab('home');
       AUTHREADY=true;renderAcct();loadFavs();loadPass();loadSettings();loadRecent();
     },0);
   });
-  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR)setTab('acct');renderAcct();if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings();loadRecent()});
+  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;applyAdmin();if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR)setTab('acct');renderAcct();if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings();loadRecent()});
 }
 
 
@@ -1229,7 +1232,7 @@ function openRecent(key){
 }
 
 /* ---- Idioma y ajustes ---- */
-function rerenderAll(){
+function rerenderAll(){applyAdmin();
   i18nStatic();document.title=__('Rodalies · Seguimiento de trenes');
   if(!D.day)return;
   buildDateSel();$('line').options[0].text=__('Todas');
