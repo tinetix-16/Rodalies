@@ -236,6 +236,7 @@ function renderTrain(x,k,j){
    (x.prev?'<button type="button" data-go="'+esc(x.prev.t.n)+'|'+esc(x.prev.t.l)+'">← Tren anterior '+esc(x.prev.t.n)+'</button>':'<span class="est">Sin tren anterior estimado en la terminal.</span>')+
    (x.next?'<button type="button" data-go="'+esc(x.next.t.n)+'|'+esc(x.next.t.l)+'">Tren siguiente '+esc(x.next.t.n)+' →</button>':'')+'</div>'+
    (x.prev?'<div class="est">Anterior (estimado): '+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?' (retraso '+Math.round(curDelay(x.prev.t))+' min)':'')+'; este tren sale '+x.prev.gap+' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>':'')+
+   '<div class="est">Se actualiza solo cada 10 s · última vez a las '+clock(Date.now()/1000,true)+(LV.ok?' (feed de las '+clock(LV.ts/1000,true)+')':'')+'. <button type="button" id="refnow">Actualizar ya</button></div>'+
    '<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>'+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+'" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>';
 }
@@ -246,7 +247,7 @@ function openTrain(num,line,k,j,keep){
   $('search').hidden=true;box.hidden=false;
   box.innerHTML='<div class="links" style="margin-bottom:0"><button type="button" id="back">← Volver a la lista</button></div>'+
     (res.length?res.map(function(x){return renderTrain(x,k,j)}).join(''):'<div class="card">No hay ningún tren de Rodalies con el número <b>'+esc(num)+'</b> el '+esc(D.day.date)+'.</div>');
-  $('back').onclick=closeTrain;
+  $('back').onclick=closeTrain;if($('refnow'))$('refnow').onclick=function(){refreshLive(true);if(!LV.ok)afterLive()};
   try{history.replaceState(null,'','#tren-'+num)}catch(e){}
   if(!keep)window.scrollTo(0,0);
 }
@@ -532,9 +533,13 @@ function refreshLive(force){
     LV.ok=false;LV.err='No se pudo leer el feed de Renfe ('+((e&&e.message)||e)+'). Puede que Renfe no permita leerlo desde esta web.';afterLive();
   });
 }
+function tick(){
+  if(document.hidden)return;
+  if(!LV.ts||Date.now()-LV.ts>=18000)refreshLive(true);else afterLive();
+}
 function startLive(){
   refreshLive(true);
-  if(!LV.timer)LV.timer=setInterval(refreshLive,20000);
+  if(!LV.timer)LV.timer=setInterval(tick,10000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshLive(true)});
 }
 
