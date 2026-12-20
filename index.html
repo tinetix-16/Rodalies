@@ -121,7 +121,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 18:20 · tren de perfil</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 18:30 · tren de perfil y parado</p>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
   </section>
@@ -168,7 +168,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 th{font-size:.72rem;text-transform:uppercase;color:var(--mut);text-align:left;font-weight:600}
 td,th{padding:6px 4px;border-bottom:1px solid var(--bd)}td.t,th.t{text-align:right}
-tr.past td{color:var(--mut)}tr.sel td:first-child{font-weight:700}tr.here td{background:rgba(196,22,28,.12);font-weight:700}
+tr.past td{color:var(--mut)}tr.sel td:first-child{font-weight:700}tr.here td{background:rgba(232,89,12,.14);font-weight:700}
 .pos{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(196,22,28,.08);font-weight:600}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .links a,.links button{font-size:.88rem;text-decoration:none;color:inherit;border:1px solid var(--bd);border-radius:10px;padding:8px 11px;background:var(--card)}
@@ -188,7 +188,7 @@ tr.past td{color:var(--mut)}tr.sel td:first-child{font-weight:700}tr.here td{bac
 .movei{position:absolute;bottom:-3px;left:0;line-height:0;animation:tmove 4s linear infinite}.movei .tside{display:block;animation:tbump .5s ease-in-out infinite}
 @keyframes tmove{0%{left:-2%}100%{left:calc(100% - 78px + 2%)}}
 @keyframes tbump{50%{transform:translateY(-1px)}}
-.stopi{animation:tpulse 1.6s ease-in-out infinite}@keyframes tpulse{50%{transform:scale(1.25)}}
+.stoptr{line-height:0;width:max-content;border-bottom:3px solid var(--ac);margin:0 0 3px;padding:0 6px 0 0}.stoptr .tside{display:block;animation:tidle 2.4s ease-in-out infinite}@keyframes tidle{50%{transform:translateY(-1px) scale(1.03)}}
 .tmk{width:30px;height:30px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 1px 6px #000a;line-height:1}
 .tmk.mv{animation:tbob .9s ease-in-out infinite}@keyframes tbob{50%{transform:translateY(-3px) scale(1.08)}}
 .tmk.sel{border-color:#ffd400;width:36px;height:36px;font-size:19px}.tmk.es{border-style:dashed}
@@ -353,13 +353,14 @@ function fmtD(d){if(d==null)return '—';d=Math.round(d);return d>=1?'<span clas
 function clock(ts,sec){
   var p=new Intl.DateTimeFormat(LOC[LANG],{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',second:sec?'2-digit':undefined,hourCycle:'h23'}).format(new Date(ts*1000));return p;
 }
+var TSIDE='<svg class="tside" viewBox="0 0 130 50" width="78" height="30" aria-hidden="true"><path d="M6 8h88c8 0 14 3 20 10l9 11c2 3 3 5 3 9v4c0 3-2 5-5 5H6c-3 0-5-2-5-5V13c0-3 2-5 5-5z" fill="#e8590c"/><path d="M1 34h126v7H1z" fill="#ffd9a6"/><g fill="#2a1a12"><rect x="9" y="14" width="14" height="14" rx="3.5"/><rect x="27" y="14" width="14" height="14" rx="3.5"/><rect x="45" y="14" width="14" height="14" rx="3.5"/><path d="M82 14h14c4 0 7 2 10 6l6 8H82z"/></g><rect x="65" y="12" width="10" height="26" rx="2" fill="#c7480a" stroke="#ffe9c9" stroke-width="1.6"/><rect x="68" y="16" width="4" height="14" rx="1.5" fill="#2a1a12"/><circle cx="124" cy="36" r="2.3" fill="#fff5c2"/><rect x="8" y="42" width="112" height="3" rx="1.5" fill="#4a1d06"/><g fill="#2a1a12"><circle cx="24" cy="45" r="5"/><circle cx="42" cy="45" r="5"/><circle cx="92" cy="45" r="5"/><circle cx="108" cy="45" r="5"/></g><g fill="#c9c9cf"><circle cx="24" cy="45" r="1.8"/><circle cx="42" cy="45" r="1.8"/><circle cx="92" cy="45" r="1.8"/><circle cx="108" cy="45" r="1.8"/></g></svg>';
 function renderTrain(x,k,j){
   var pos=livePos(x),rows=x.p.map(function(r,i){
     var cls=[];
     if(pos&&pos.row>=0){var past=(pos.row%1!==0)?i<=Math.floor(pos.row):i<pos.row;if(past)cls.push('past');if(pos.row===i)cls.push('here')}
     if(i===k||i===j)cls.push('sel');
     var here=pos&&pos.state==='stop'&&pos.row===i,mv=pos&&pos.state==='move'&&pos.row===i+0.5;
-    return '<tr class="'+cls.join(' ')+'"><td>'+(here?'<span class="tic stopi">🚆</span> ':'')+esc(sname(r[0]))+(i===k?__(' ·origen'):'')+(i===j?__(' ·destino'):'')+'</td><td class="t">'+tmc(r[1],delayAt(x,i))+'</td><td class="t">'+tmc(r[2],delayAt(x,i))+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>'+
+    return '<tr class="'+cls.join(' ')+'"><td>'+(here?'<div class="stoptr">'+TSIDE.replace('width="78" height="30"','width="58" height="22"').replace('class="tside"','class="tside idle"')+'</div>':'')+esc(sname(r[0]))+(i===k?__(' ·origen'):'')+(i===j?__(' ·destino'):'')+'</td><td class="t">'+tmc(r[1],delayAt(x,i))+'</td><td class="t">'+tmc(r[2],delayAt(x,i))+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>'+
       (mv?__('<tr class="mvrow"><td colspan="4"><div class="track"><span class="movei"><svg class="tside" viewBox="0 0 130 50" width="78" height="30" aria-hidden="true"><path d="M6 8h88c8 0 14 3 20 10l9 11c2 3 3 5 3 9v4c0 3-2 5-5 5H6c-3 0-5-2-5-5V13c0-3 2-5 5-5z" fill="#e8590c"/><path d="M1 34h126v7H1z" fill="#ffd9a6"/><g fill="#2a1a12"><rect x="9" y="14" width="14" height="14" rx="3.5"/><rect x="27" y="14" width="14" height="14" rx="3.5"/><rect x="45" y="14" width="14" height="14" rx="3.5"/><path d="M82 14h14c4 0 7 2 10 6l6 8H82z"/></g><rect x="65" y="12" width="10" height="26" rx="2" fill="#c7480a" stroke="#ffe9c9" stroke-width="1.6"/><rect x="68" y="16" width="4" height="14" rx="1.5" fill="#2a1a12"/><circle cx="124" cy="36" r="2.3" fill="#fff5c2"/><rect x="8" y="42" width="112" height="3" rx="1.5" fill="#4a1d06"/><g fill="#2a1a12"><circle cx="24" cy="45" r="5"/><circle cx="42" cy="45" r="5"/><circle cx="92" cy="45" r="5"/><circle cx="108" cy="45" r="5"/></g><g fill="#c9c9cf"><circle cx="24" cy="45" r="1.8"/><circle cx="42" cy="45" r="1.8"/><circle cx="92" cy="45" r="1.8"/><circle cx="108" cy="45" r="1.8"/></g></svg></span></div><div class="tl">en trayecto hacia ')+esc(sname(x.p[i+1][0]))+'</div></td></tr>':'');
   }).join('');
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':__('<span class="st">Programado</span>');
