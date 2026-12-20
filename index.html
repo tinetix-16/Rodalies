@@ -275,9 +275,12 @@ function setTab(w){
   $('view-sched').hidden=w!=='sched';$('view-map').hidden=w!=='map';
   $('t-sched').classList.toggle('on',w==='sched');$('t-map').classList.toggle('on',w==='map');
   if(w==='map'){
-    var lf=$('line').value;if(lf&&$('mline').value!==lf)$('mline').value=lf;
+    var lf=$('line').value,op=LV.open,ox=null;
+    if(op){var c=(D.day.byNum[op[0]]||[]).filter(function(t){return t.l===op[1]})[0];if(c){ox=c;lf=c.l}}
+    if(lf&&$('mline').value!==lf)$('mline').value=lf;
+    if(ox){M.pend={n:ox.n};M.sel={n:ox.n};M.focus=true;M.focusPos=null}
     initLeaflet();drawMap();
-    setTimeout(function(){if(M.map)M.map.invalidateSize()},60);
+    setTimeout(function(){if(!M.map)return;M.map.invalidateSize();if(M.focus){if(M.focusPos)M.map.setView(M.focusPos,14);M.focus=false}},120);
     if(!M.timer)M.timer=setInterval(function(){if(!$('view-map').hidden)drawTrains()},10000);
   }
 }
@@ -324,7 +327,7 @@ function trainPos(x,n){
 function drawMap(){
   if(!D.day||!M.map)return;
   var line=$('mline').value;if(!line)return;
-  if(line!==M.line){M.line=line;M.sel=null;drawLine(line)}
+  if(line!==M.line){M.line=line;M.sel=M.pend||null;M.pend=null;drawLine(line)}
   drawTrains();
 }
 function drawTrains(){
@@ -345,6 +348,7 @@ function drawTrains(){
     });
   }
   $('mnote').textContent=today?(cnt+' tren'+(cnt===1?'':'es')+' en circulación ahora'+(LV.ok?' · '+nr+' con GPS real, '+ne+' estimados con el retraso del feed, el resto según horario':' según horario')+'. ⏸ parado en estación, ➜ en trayecto. Naranja: retraso de 3 min o más. Se actualiza cada 20 s.'):'El mapa solo muestra trenes en el día de hoy.';
+  if(M.focus&&selP&&selP.lat!=null)M.focusPos=[selP.lat,selP.lon];
   if(selX&&selP){
     var d=selP.d,srcTxt=selP.src==='real'?'Posición real (GPS)'+(selP.ts?' · actualizada a las '+clock(selP.ts,true):'')+'.':selP.src==='est'?'Posición estimada con el retraso del feed.':'Posición según horario, no real.';
     $('mpick').innerHTML='<div class="card" style="margin:10px 0 0"><div class="hd"><span class="badge" style="background:'+c+'">'+esc(selX.l)+'</span><span class="big">Tren '+esc(selX.n)+'</span><span class="st '+(selP.k||'')+'">'+selP.st+'</span></div>'+
