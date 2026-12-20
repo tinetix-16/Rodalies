@@ -126,7 +126,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 00:10 · icono cobre (archivos nuevos)</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 00:25 · incidencias plegadas</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -407,6 +407,7 @@ function renderTrain(x,k,j){
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+__('" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>');
 }
 function openTrain(num,line,k,j,keep){
+  if(!keep)LV.incOpen=false;
   var res=(D.day.byNum[num]||[]).filter(function(x){return !line||x.l===line});
   var box=$('detail');LV.open=[num,line,k,j];
   if(!keep)setTab('sched');
@@ -743,9 +744,8 @@ function incidentsHtml(x){
   if(!isToday())return '';
   var L=trainAlerts(x);if(!L.length)return '';
   var nm=function(a){var k=Object.keys(a.stops).filter(function(q){return x.p.some(function(r){return String(r[0])===q})}).map(function(q){return sname(+q)});return k.length?'<b>'+esc(k.join(', '))+':</b> ':''};
-  var li=L.map(function(a){return '<li>'+nm(a)+esc(a.text.length>260?a.text.slice(0,257)+'…':a.text)+'</li>'});
-  return '<div class="warn"><b>'+__('⚠️ Incidencias')+' ('+L.length+')</b><ul style="margin:6px 0 0 18px;padding:0">'+li.slice(0,3).join('')+'</ul>'+
-    (li.length>3?'<details><summary>'+T('Ver {n} más',{n:li.length-3})+'</summary><ul style="margin:6px 0 0 18px;padding:0">'+li.slice(3).join('')+'</ul></details>':'')+'</div>';
+  var li=L.map(function(a){return '<li style="margin-bottom:4px">'+nm(a)+esc(a.text.length>260?a.text.slice(0,257)+'…':a.text)+'</li>'});
+  return '<details class="warn inc"'+(LV.incOpen?' open':'')+'><summary><b>'+__('⚠️ Incidencias')+' ('+L.length+')</b></summary><ul style="margin:6px 0 0 18px;padding:0">'+li.join('')+'</ul></details>';
 }
 /* ---- Accesibilidad ---- */
 function stopAcc(i){var s=D.meta.stops[i];return s&&s[4]||0}
@@ -755,6 +755,7 @@ var TMAP={map:null,node:null,layer:null,key:''};
 function mountTrainMap(x){
   var slot=document.querySelector('#detail #tm-slot');if(!slot)return;
   var det=slot.parentNode;
+  var inc=document.querySelector('#detail details.inc');if(inc)inc.addEventListener('toggle',function(){LV.incOpen=inc.open});
   det.addEventListener('toggle',function(){LV.tmOpen=det.open;if(det.open)drawTrainMap(x,true)});
   if(det.open)drawTrainMap(x,false);
 }
