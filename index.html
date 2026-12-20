@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220b"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=1"></script>
+<script src="i18n.js?v=2"></script>
 </head>
 <body>
 <style>
@@ -372,7 +372,7 @@ function renderTrain(x,k,j){
    (x.prev?__('<div class="est">Anterior (estimado): ')+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?__(' (retraso ')+Math.round(curDelay(x.prev.t))+' min)':'')+__('; este tren sale ')+x.prev.gap+__(' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>'):'')+
    __('<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">')+esc(diagStr())+'</pre></details>'+
    __('<div class="est">Se actualiza solo cada 10 s · última vez a las ')+clock(Date.now()/1000,true)+(LV.ok?__(' (feed de las ')+clock(LV.ts/1000,true)+')':'')+__('. <button type="button" id="refnow">Actualizar ya</button></div>')+
-    __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button></div>')+
+    __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button><button type="button" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button></div>')+
    __('<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>')+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+__('" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>');
 }
@@ -1032,6 +1032,7 @@ function authInit(){
     else if(t.hasAttribute('data-favbell')){var f2=favById(t.getAttribute('data-favbell'));if(f2)SB.from('favorites').update({notify:!f2.notify}).eq('id',f2.id).then(function(){loadFavs()})}
     else if(t.hasAttribute('data-favdel')){var f3=favById(t.getAttribute('data-favdel'));if(f3&&confirm(__('¿Borrar este favorito?')))SB.from('favorites').delete().eq('id',f3.id).then(function(){toast(__('Favorito borrado.'));loadFavs()})}
   });
+  document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-refund]'))openRefund()});
   if(!SB){AUTHREADY=true;renderAcct();renderFavs();renderHomeFav();renderPass();return}
   SB.auth.onAuthStateChange(function(ev,sess){
     setTimeout(function(){
@@ -1044,6 +1045,66 @@ function authInit(){
   SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR)setTab('acct');renderAcct();if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings()});
 }
 
+
+
+/* ---- Devolució Xpress (datos personales NUNCA se guardan) ---- */
+function openRefund(){
+  if(!LV.open)return;var op=LV.open,x=(D.day.byNum[op[0]]||[]).filter(function(t){return !op[1]||t.l===op[1]})[0];if(!x)return;
+  var n=x.p.length,ko=(op[2]!=null&&op[2]>=0)?op[2]:0,jd=(op[3]!=null&&op[3]>0)?op[3]:n-1;
+  var photos={},sh=document.createElement('div');sh.id='sheet';
+  function stopOpts(sel){return x.p.map(function(r,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(sname(r[0]))+' · '+hhmm(r[1])+'</option>'}).join('')}
+  sh.innerHTML='<div class="bg"></div><div class="pn"><h2>'+__('🧾 Devolució Xpress')+'</h2>'+
+    '<div class="note">'+__('La solicitud debe hacerse al llegar a destino o en las 24 horas siguientes.')+'</div>'+
+    '<div class="f"><label for="rf-o">'+__('Estación de origen de tu viaje')+'</label><select id="rf-o">'+stopOpts(ko)+'</select></div>'+
+    '<div class="f"><label for="rf-d">'+__('Estación de destino de tu viaje')+'</label><select id="rf-d">'+stopOpts(jd)+'</select></div>'+
+    '<div class="f"><label for="rf-t">'+__('Hora real de llegada')+'</label><input id="rf-t" type="time"></div>'+
+    '<div id="rf-st" class="note" style="font-weight:650"></div>'+
+    '<h3 style="margin:14px 0 4px;font-size:.95rem">'+__('Datos del viaje (ya rellenados):')+'</h3><div id="rf-data"></div>'+
+    '<h3 style="margin:14px 0 4px;font-size:.95rem">'+__('Tus datos personales (solo en este momento)')+'</h3>'+
+    '<div class="f"><label for="rf-id">'+__('DNI / NIE')+'</label><input id="rf-id" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></div>'+
+    '<div class="f" style="margin-top:8px"><label for="rf-ad">'+__('Dirección')+'</label><input id="rf-ad" autocomplete="off" maxlength="120"></div>'+
+    '<div class="note">'+__('No se guardan: ni en este móvil ni en tu cuenta ni en ningún servidor. Al cerrar esta ventana se borran.')+'</div>'+
+    '<h3 style="margin:14px 0 4px;font-size:.95rem">'+__('Foto del título de viaje')+'</h3>'+
+    '<div class="row"><div class="f"><label>'+__('Anverso')+'</label><input id="rf-p1" type="file" accept="image/*" capture="environment"></div>'+
+    '<div class="f"><label>'+__('Reverso')+'</label><input id="rf-p2" type="file" accept="image/*" capture="environment"></div></div>'+
+    '<div id="rf-pv" class="row" style="margin-top:6px"></div><div class="note">'+__('Las fotos se quedan en tu móvil. Tendrás que adjuntarlas en el formulario oficial.')+'</div>'+
+    '<div class="row" style="margin-top:12px"><button class="pri" id="rf-cp" type="button">'+__('📋 Copiar todos los datos')+'</button></div>'+
+    '<div class="row" style="margin-top:8px"><a class="mini" id="rf-go" href="https://rodalies.gencat.cat/es/atencio_al_client/sollicitud-devolucio-xpress/index.html" target="_blank" rel="noopener" style="padding:10px 14px;border:1px solid var(--bd);border-radius:12px;text-decoration:none;color:var(--tx)">'+__('Abrir formulario oficial')+'</a>'+
+    '<button id="rf-sh" type="button" hidden>'+__('📤 Compartir fotos')+'</button><button id="rf-x" type="button">'+__('Cerrar')+'</button></div></div>';
+  document.body.appendChild(sh);
+  var rows=[];
+  function calc(){
+    var o=+$('rf-o').value,d=+$('rf-d').value,sch=x.p[d][1],del=delayAt(x,d),tv=$('rf-t').value,real=null;
+    if(tv){var m=tv.split(':');real=(+m[0])*60+(+m[1]);var df=real-(sch%1440);if(df<-720)df+=1440;if(df>720)df-=1440;del=df}
+    else if(del!=null&&Math.round(del)>=0){real=sch+Math.round(del);del=Math.round(del)}
+    else del=null;
+    var st=$('rf-st');
+    if(del==null){st.className='note';st.textContent=__('Indica la hora real de llegada para calcular el retraso.')}
+    else if(del>=15){st.className='okm';st.textContent=T('✅ Retraso de {n} min: tienes derecho a la devolución.',{n:del})}
+    else{st.className='err';st.textContent=T('⚠️ Retraso de {n} min: no llega a los 15 min necesarios.',{n:del})}
+    var dt=D.day.date;
+    rows=[[__('Fecha'),fdate(dt)],[__('Línea'),x.l],[__('Nº de tren'),x.n],[__('Origen'),sname(x.p[o][0])+' ('+hhmm(x.p[o][1])+')'],[__('Destino'),sname(x.p[d][0])],
+      [__('Hora prevista de llegada'),hhmm(sch)],[__('Hora real de llegada'),real==null?'—':hhmm(real)],[__('Retraso en destino'),del==null?'—':del+' min']];
+    $('rf-data').innerHTML=rows.map(function(r,i){return '<div class="fv"><div class="ft"><span class="note" style="display:block">'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div><button type="button" class="mini" data-cp="'+i+'">'+__('Copiar')+'</button></div>'}).join('');
+  }
+  var d0=delayAt(x,jd);if(d0!=null&&Math.round(d0)>=0)$('rf-t').value=hhmm(x.p[jd][1]+Math.round(d0));
+  calc();
+  $('rf-o').onchange=calc;$('rf-d').onchange=function(){var dd=delayAt(x,+$('rf-d').value);$('rf-t').value=(dd!=null&&Math.round(dd)>=0)?hhmm(x.p[+$('rf-d').value][1]+Math.round(dd)):'';calc()};$('rf-t').oninput=calc;
+  function copy(t){var done=function(){toast(__('Copiado.'))};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){fb(t);done()});else{fb(t);done()}}
+  function fb(t){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+  $('rf-data').onclick=function(e){var b=e.target.closest('[data-cp]');if(b)copy(rows[+b.getAttribute('data-cp')][1])};
+  $('rf-cp').onclick=function(){
+    var t=__('Solicitud de Devolució Xpress – Rodalies')+'\n'+rows.map(function(r){return r[0]+': '+r[1]}).join('\n');
+    var id=$('rf-id').value.trim(),ad=$('rf-ad').value.trim();if(id)t+='\n'+__('DNI / NIE')+': '+id;if(ad)t+='\n'+__('Dirección')+': '+ad;copy(t)};
+  function pv(){var h='';Object.keys(photos).forEach(function(k){h+='<img src="'+photos[k].url+'" alt="" style="height:70px;border-radius:8px;border:1px solid var(--bd)">'});$('rf-pv').innerHTML=h;
+    $('rf-sh').hidden=!(Object.keys(photos).length&&navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}))}
+  function pick(id,k){$(id).onchange=function(){var f=this.files&&this.files[0];if(photos[k])URL.revokeObjectURL(photos[k].url);if(f)photos[k]={f:f,url:URL.createObjectURL(f)};else delete photos[k];pv()}}
+  pick('rf-p1','a');pick('rf-p2','b');
+  $('rf-sh').onclick=function(){var fl=Object.keys(photos).map(function(k){return photos[k].f});navigator.share({files:fl}).catch(function(){})};
+  function close(){Object.keys(photos).forEach(function(k){URL.revokeObjectURL(photos[k].url)});photos={};$('rf-id').value='';$('rf-ad').value='';sh.remove()}
+  sh.querySelector('.bg').onclick=close;$('rf-x').onclick=close;
+}
 
 /* ---- Idioma y ajustes ---- */
 function rerenderAll(){
