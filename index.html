@@ -90,6 +90,15 @@ tr.past td{color:var(--mut)}tr.sel td:first-child{font-weight:700}tr.here td{bac
 .sug div{padding:11px 12px;border-bottom:1px solid var(--bd);cursor:pointer}.sug div:last-child{border-bottom:0}.sug div:active{background:var(--bg)}
 .dl{color:#f59e0b;font-weight:700;font-size:.82em}.ea{color:var(--ok);font-weight:700;font-size:.82em}
 .st.late{color:var(--wa);border-color:var(--wa)}.st.bad{color:var(--ac);border-color:var(--ac)}.warn.okk{border-left-color:var(--ok)}
+.tic{display:inline-block;font-size:1.15em}
+.mvrow td{padding:2px 0 6px!important;border:0}.track{position:relative;height:30px;border-bottom:2px dashed var(--ac);overflow:hidden;display:flex;align-items:center}
+.track .tl{margin-left:auto;font-size:.78rem;color:var(--mu,#9aa3b2);padding-right:4px}
+.movei{position:absolute;left:0;animation:tmove 3s linear infinite}
+@keyframes tmove{0%{left:-8%}100%{left:70%}}
+.stopi{animation:tpulse 1.6s ease-in-out infinite}@keyframes tpulse{50%{transform:scale(1.25)}}
+.tmk{width:30px;height:30px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 1px 6px #000a;line-height:1}
+.tmk.mv{animation:tbob .9s ease-in-out infinite}@keyframes tbob{50%{transform:translateY(-3px) scale(1.08)}}
+.tmk.sel{border-color:#ffd400;width:36px;height:36px;font-size:19px}.tmk.es{border-style:dashed}
 .tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;width:auto}.tabs button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
 .mapbox{position:relative;margin-top:8px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--bg)}
 
@@ -224,7 +233,9 @@ function renderTrain(x,k,j){
     var cls=[];
     if(pos&&pos.row>=0){var past=(pos.row%1!==0)?i<=Math.floor(pos.row):i<pos.row;if(past)cls.push('past');if(pos.row===i)cls.push('here')}
     if(i===k||i===j)cls.push('sel');
-    return '<tr class="'+cls.join(' ')+'"><td>'+esc(sname(r[0]))+(i===k?' ·origen':'')+(i===j?' ·destino':'')+'</td><td class="t">'+hhmm(r[1])+'</td><td class="t">'+hhmm(r[2])+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>';
+    var here=pos&&pos.state==='stop'&&pos.row===i,mv=pos&&pos.state==='move'&&pos.row===i+0.5;
+    return '<tr class="'+cls.join(' ')+'"><td>'+(here?'<span class="tic stopi">🚆</span> ':'')+esc(sname(r[0]))+(i===k?' ·origen':'')+(i===j?' ·destino':'')+'</td><td class="t">'+hhmm(r[1])+'</td><td class="t">'+hhmm(r[2])+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>'+
+      (mv?'<tr class="mvrow"><td colspan="4"><div class="track"><span class="tic movei">🚆</span><span class="tl">en trayecto hacia '+esc(sname(x.p[i+1][0]))+'</span></div></td></tr>':'');
   }).join('');
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':'<span class="st">Programado</span>';
   var srcTxt=!pos?'':pos.src==='real'?'Posición real (GPS)'+(pos.ts?' · actualizada a las '+clock(pos.ts,true):'')+'.':pos.src==='est'?'Posición estimada: horario más el retraso que indica el feed de Renfe.':'Posición según horario, no real: este tren no tiene datos en vivo en el feed.';
@@ -328,8 +339,8 @@ function drawTrains(){
       var sel=M.sel&&M.sel.n===x.n;if(sel){selP=ps;selX=x}
       var late=ps.d!=null&&ps.d>=3,fill=sel?'#ffd400':(late?'#f59e0b':c);
       var lbl=x.n+(ps.state==='stop'?' ⏸':' ➜')+(late?' +'+Math.round(ps.d):'');
-      L.circleMarker([ps.lat,ps.lon],{radius:sel?10:(ps.state==='stop'?8:6),color:'#fff',weight:ps.state==='stop'?4:2.5,dashArray:ps.src==='real'?null:'3 3',fillColor:fill,fillOpacity:1,bubblingMouseEvents:false})
-        .bindTooltip(lbl,{permanent:true,interactive:true,direction:'right',offset:[8,0],className:'trlbl'})
+      L.marker([ps.lat,ps.lon],{icon:L.divIcon({className:'',html:'<div class="tmk '+(ps.state==='move'?'mv ':'')+(sel?'sel ':'')+(ps.src==='real'?'':'es')+'" style="background:'+fill+'">🚆</div>',iconSize:sel?[36,36]:[30,30],iconAnchor:sel?[18,18]:[15,15]}),zIndexOffset:sel?1000:0,bubblingMouseEvents:false})
+        .bindTooltip(lbl,{permanent:true,interactive:true,direction:'right',offset:[16,0],className:'trlbl'})
         .on('click',function(){M.sel={n:x.n};drawTrains()}).addTo(M.trainLayer);
     });
   }
