@@ -1,8 +1,8 @@
 // Service worker: app sin conexión (caché), avisos push y arranque instalable.
-var CACHE='rodalies-v1';
+var CACHE='rodalies-v2';
 var SHELL=['./','index.html','i18n.js','config.js','vendor/supabase.js','leaflet/leaflet.js','leaflet/leaflet.css',
   'leaflet/images/layers.png','leaflet/images/layers-2x.png','leaflet/images/marker-icon.png','leaflet/images/marker-icon-2x.png','leaflet/images/marker-shadow.png',
-  'meta.json','trips.json','patterns.json','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
+  'meta.json','trips.json','patterns.json','manifest.webmanifest','cobre-192.png','cobre-512.png','cobre-180.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
     return Promise.all(SHELL.map(function(u){return c.add(u).catch(function(){})}));
@@ -42,7 +42,7 @@ self.addEventListener('push',function(e){
   var d={};
   try{d=e.data?e.data.json():{}}catch(_){d={title:'Rodalies',body:e.data?e.data.text():''}}
   e.waitUntil(self.registration.showNotification(d.title||'Rodalies',{
-    body:d.body||'',tag:d.tag||undefined,icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url||'./'}
+    body:d.body||'',tag:d.tag||undefined,icon:'cobre-192.png',badge:'cobre-192.png',data:{url:d.url||'./'}
   }));
 });
 self.addEventListener('notificationclick',function(e){
