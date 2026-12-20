@@ -52,7 +52,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
       </details>
     </div>
     <div class="warn" id="livebar">Conectando con el feed de Renfe…</div>
-    <details id="diag" class="note"><summary>Diagnóstico del feed (para depurar)</summary><pre id="diagtxt" style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.72rem"></pre></details>
+    <details id="diag" class="note"><summary>Diagnóstico del feed (para depurar)</summary><div style="margin:6px 0"><div class="est">Intermediario propio (Cloudflare Worker), opcional:</div><input id="fpx" placeholder="https://rodalies.TU-USUARIO.workers.dev" style="width:100%;box-sizing:border-box"><button type="button" id="fpxs">Guardar y reintentar</button></div><pre id="diagtxt" style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.72rem"></pre></details>
     <div id="results"></div>
   </div>
   <div id="detail" hidden></div>
@@ -546,7 +546,8 @@ function afterLive(){
   if(!$('detail').hidden&&LV.open&&!$('view-sched').hidden)openTrain(LV.open[0],LV.open[1],LV.open[2],LV.open[3],true);
   if(!$('view-map').hidden)drawTrains();
 }
-var ROUTES=[function(u){return u},function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},function(u){return 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)},function(u){return 'https://thingproxy.freeboard.io/fetch/'+u},function(u){return 'https://corsproxy.io/?url='+encodeURIComponent(u)}];
+function fbase(){try{return(localStorage.getItem('feedProxy')||'').replace(/\/+$/,'')}catch(e){return ''}}
+var ROUTES=[function(u){var b=fbase();return b?b+'/'+u.split('/').pop():u},function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},function(u){return 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)},function(u){return 'https://thingproxy.freeboard.io/fetch/'+u},function(u){return 'https://corsproxy.io/?url='+encodeURIComponent(u)}];
 LV.route=0;LV.tried=[];
 function getVia(u,i){
   return fetch(ROUTES[i](u),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||typeof j!=='object'||!('entity' in j||'header' in j))throw new Error('respuesta no válida');LV.route=i;return j});
@@ -571,6 +572,7 @@ function tick(){
   if(!LV.ts||Date.now()-LV.ts>=18000)refreshLive(true);else afterLive();
 }
 function startLive(){
+  var fi=$('fpx');if(fi){fi.value=fbase();$('fpxs').onclick=function(){try{localStorage.setItem('feedProxy',fi.value.trim())}catch(e){}LV.route=0;refreshLive(true)}}
   refreshLive(true);
   if(!LV.timer)LV.timer=setInterval(tick,10000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshLive(true)});
