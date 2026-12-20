@@ -546,7 +546,8 @@ function afterLive(){
   if(!$('detail').hidden&&LV.open&&!$('view-sched').hidden)openTrain(LV.open[0],LV.open[1],LV.open[2],LV.open[3],true);
   if(!$('view-map').hidden)drawTrains();
 }
-function fbase(){try{return(localStorage.getItem('feedProxy')||'').replace(/\/+$/,'')}catch(e){return ''}}
+var DEFPX='https://rodalies.tinetix.workers.dev';
+function fbase(){try{return(localStorage.getItem('feedProxy')||DEFPX).replace(/\/+$/,'')}catch(e){return DEFPX}}
 var ROUTES=[function(u){var b=fbase();return b?b+'/'+u.split('/').pop():u},function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},function(u){return 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)},function(u){return 'https://thingproxy.freeboard.io/fetch/'+u},function(u){return 'https://corsproxy.io/?url='+encodeURIComponent(u)}];
 LV.route=0;LV.tried=[];
 function getVia(u,i){
