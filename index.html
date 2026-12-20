@@ -90,6 +90,8 @@ tr.past td{color:var(--mut)}tr.sel td:first-child{font-weight:700}tr.here td{bac
 .sug div{padding:11px 12px;border-bottom:1px solid var(--bd);cursor:pointer}.sug div:last-child{border-bottom:0}.sug div:active{background:var(--bg)}
 .dl{color:#f59e0b;font-weight:700;font-size:.82em}.ea{color:var(--ok);font-weight:700;font-size:.82em}
 .st.late{color:var(--wa);border-color:var(--wa)}.st.bad{color:var(--ac);border-color:var(--ac)}.warn.okk{border-left-color:var(--ok)}
+.es2{color:#f59e0b;display:block;line-height:1.15}.old{display:block;font-size:.72em;font-weight:400;opacity:.65;line-height:1.1}td.t{white-space:nowrap}
+.inl .es2,.inl .old{display:inline;margin:0 2px}
 .tic{display:inline-block;font-size:1.15em}
 .mvrow td{padding:2px 0 6px!important;border:0}.track{position:relative;height:30px;border-bottom:2px dashed var(--ac);overflow:hidden;display:flex;align-items:center}
 .track .tl{margin-left:auto;font-size:.78rem;color:var(--mu,#9aa3b2);padding-right:4px}
@@ -218,12 +220,13 @@ function search(){
   if(!rows.length)h+='<div class="note" style="padding-top:8px">No hay trenes con estos filtros.</div>';
   rows.forEach(function(r){
     var x=r.x;
-    h+='<div class="item" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><span class="tm">'+hhmm(r.t)+dlay(r.x,r.k)+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="de">→ '+esc(sname(x.d))+(isCancel(x)?' · CANCELADO':'')+'</span><span class="ar">'+(r.j>=0?'llega '+hhmm(x.p[r.j][1]):esc(x.n))+'</span></div>';
+    h+='<div class="item" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><span class="tm">'+tmc(r.t,delayAt(r.x,r.k))+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="de">→ '+esc(sname(x.d))+(isCancel(x)?' · CANCELADO':'')+'</span><span class="ar">'+(r.j>=0?'llega '+hhmm(x.p[r.j][1]):esc(x.n))+'</span></div>';
   });
   out.innerHTML=h+'</div>';
 }
 
 /* ---- Ficha de tren ---- */
+function tmc(t,d){if(d==null||Math.round(d)<1)return hhmm(t);return '<b class="es2">'+hhmm(t+Math.round(d))+'</b><s class="old">'+hhmm(t)+'</s>'}
 function fmtD(d){if(d==null)return '—';d=Math.round(d);return d>=1?'<span class="dl">+'+d+'′</span>':(d<=-1?'<span class="ea">'+d+'′</span>':'0')}
 function clock(ts,sec){
   var p=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',second:sec?'2-digit':undefined,hourCycle:'h23'}).format(new Date(ts*1000));return p;
@@ -234,13 +237,13 @@ function renderTrain(x,k,j){
     if(pos&&pos.row>=0){var past=(pos.row%1!==0)?i<=Math.floor(pos.row):i<pos.row;if(past)cls.push('past');if(pos.row===i)cls.push('here')}
     if(i===k||i===j)cls.push('sel');
     var here=pos&&pos.state==='stop'&&pos.row===i,mv=pos&&pos.state==='move'&&pos.row===i+0.5;
-    return '<tr class="'+cls.join(' ')+'"><td>'+(here?'<span class="tic stopi">🚆</span> ':'')+esc(sname(r[0]))+(i===k?' ·origen':'')+(i===j?' ·destino':'')+'</td><td class="t">'+hhmm(r[1])+'</td><td class="t">'+hhmm(r[2])+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>'+
+    return '<tr class="'+cls.join(' ')+'"><td>'+(here?'<span class="tic stopi">🚆</span> ':'')+esc(sname(r[0]))+(i===k?' ·origen':'')+(i===j?' ·destino':'')+'</td><td class="t">'+tmc(r[1],delayAt(x,i))+'</td><td class="t">'+tmc(r[2],delayAt(x,i))+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>'+
       (mv?'<tr class="mvrow"><td colspan="4"><div class="track"><span class="tic movei">🚆</span><span class="tl">en trayecto hacia '+esc(sname(x.p[i+1][0]))+'</span></div></td></tr>':'');
   }).join('');
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':'<span class="st">Programado</span>';
   var srcTxt=!pos?'':pos.src==='real'?'Posición real (GPS)'+(pos.ts?' · actualizada a las '+clock(pos.ts,true):'')+'.':pos.src==='est'?'Posición estimada: horario más el retraso que indica el feed de Renfe.':'Posición según horario, no real. '+liveWhy(x);
   return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="big">Tren '+esc(x.n)+'</span>'+st+(x.added?'<span class="st">Servicio especial</span>':'')+'</div>'+
-   '<div style="margin-top:6px">'+esc(sname(x.o))+' <b>'+hhmm(x.dep)+'</b> → '+esc(sname(x.d))+' <b>'+hhmm(x.arr)+'</b></div>'+
+   '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+
    (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">'+srcTxt+'</div>':'')+
    '<table><thead><tr><th>Parada</th><th class="t">Llega</th><th class="t">Sale</th><th class="t">Retraso</th></tr></thead><tbody>'+rows+'</tbody></table>'+
    '<div class="links">'+
