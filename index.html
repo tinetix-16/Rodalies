@@ -29,13 +29,74 @@ button{cursor:pointer;width:auto}button.pri{background:var(--ac);color:#fff;bord
 .warn{border-left:4px solid var(--wa);padding:8px 10px;background:var(--card);border-radius:8px;font-size:.85rem;margin:10px 0}
 details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 </style>
-<header>
-  <h1><span>●</span> Rodalies · Seguimiento de trenes</h1>
-  <div class="sub" id="sub">Cargando horarios…</div>
-</header>
+<style>
+#topbar{position:sticky;top:0;z-index:2000;background:var(--bg);border-bottom:1px solid var(--bd)}
+#topbar header{display:flex;align-items:center;gap:10px;padding:10px 12px;max-width:760px;margin:0 auto}
+#topbar h1{font-size:1.05rem;line-height:1.15;margin:0;flex:1;min-width:0;cursor:pointer}
+#topbar h1 small{display:block;font-size:.72rem;font-weight:500;color:var(--mut)}
+#menub{width:44px;height:44px;padding:0;font-size:1.4rem;line-height:1;border-radius:12px;flex:none}
+.chip{width:auto;max-width:48%;padding:7px 11px;border-radius:99px;font-size:.78rem;font-weight:650;line-height:1.2;text-align:center;border:1.5px solid var(--bd);flex:none}
+.chip.ok{color:var(--ok);border-color:var(--ok)}.chip.warn{color:var(--wa);border-color:var(--wa)}.chip.bad{color:var(--ac);border-color:var(--ac)}
+#drawer{position:fixed;inset:0;z-index:3000}
+#scrim{position:absolute;inset:0;background:#0009}
+#dnav{position:absolute;left:0;top:0;bottom:0;width:min(82vw,320px);background:var(--card);border-right:1px solid var(--bd);padding:14px 12px;display:flex;flex-direction:column;gap:6px;animation:dsl .2s ease-out}
+@keyframes dsl{from{transform:translateX(-100%)}}
+#dnav .dh{display:flex;justify-content:space-between;align-items:center;font-size:1.1rem;margin-bottom:8px}
+#dnav button{width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-weight:600}
+#dnav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#dnav .dh button{width:auto;padding:6px 12px}
+.hero{padding:16px}.hero h2,.card h2{margin:0 0 6px;font-size:1.05rem}
+.bigk{font-size:2rem;font-weight:750;line-height:1.1}.bigk.ok{color:var(--ok)}.bigk.warn{color:var(--wa)}.bigk.bad{color:var(--ac)}
+.bar{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}.bar i.warn{background:var(--wa)}.bar i.bad{background:var(--ac)}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.qa button{width:100%;padding:16px 10px;font-weight:650}
+.sl{position:relative;height:56px;border-radius:99px;background:var(--bd);margin:12px 0 4px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.slt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:48px;font-weight:650;font-size:.9rem;color:var(--mut);text-align:center}
+.slh{position:absolute;left:4px;top:4px;width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;touch-action:none;cursor:grab;box-shadow:0 1px 6px #0006}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:4000;font-weight:600;max-width:90vw;text-align:center}
+.tabs button.on{background:var(--tx);color:var(--bg)}
+</style>
+<div id="topbar"><header>
+  <button id="menub" type="button" aria-label="Abrir menú">☰</button>
+  <h1 id="homelink" role="button" tabindex="0"><span>●</span> Rodalies<small>Seguimiento de trenes</small></h1>
+  <button id="chip" class="chip" type="button">🎫 Abono</button>
+</header></div>
+<div id="drawer" hidden><div id="scrim"></div><nav id="dnav" aria-label="Menú">
+  <div class="dh"><b><span style="color:var(--ac)">●</span> Rodalies</b><button id="dclose" type="button" aria-label="Cerrar menú">✕</button></div>
+  <button type="button" data-t="home">🏠 Inicio</button>
+  <button type="button" data-t="sched">🚆 Horarios</button>
+  <button type="button" data-t="map">🗺️ Mapa</button>
+  <button type="button" data-t="pass">🎫 Mi abono</button>
+  <button type="button" data-t="about">ℹ️ Acerca de</button>
+</nav></div>
+
 <main>
-  <nav class="tabs"><button id="t-sched" class="on" type="button">Horarios</button><button id="t-map" type="button">Mapa</button></nav>
-  <div id="view-sched">
+  <nav class="tabs"><button id="t-home" class="on" type="button">Inicio</button><button id="t-sched" type="button">Horarios</button><button id="t-map" type="button">Mapa</button></nav>
+  <section id="view-home">
+    <div class="card hero" id="passcard"></div>
+    <div class="qa"><button class="pri" type="button" data-t="sched">🚆 Buscar trenes</button><button type="button" data-t="map">🗺️ Ver mapa</button></div>
+    <div class="warn" id="homelive">Conectando con el feed de Renfe…</div>
+    <div class="sub" id="sub">Cargando horarios…</div>
+  </section>
+  <section id="view-pass" hidden>
+    <div class="card"><h2>Mi abono</h2>
+      <div class="f"><label for="p-type">Tipo</label><select id="p-type"><option value="none">Sin abono</option><option value="mensual">Mensual (30 días)</option><option value="trimestral">Trimestral (90 días)</option><option value="viajes">Bono de 10 viajes</option><option value="custom">Personalizado (por días)</option></select></div>
+      <div class="f" id="p-name-f" style="margin-top:8px"><label for="p-name">Nombre</label><input id="p-name" maxlength="30"></div>
+      <div class="f" id="p-days-f" style="margin-top:8px"><label for="p-days">Duración (días)</label><input id="p-days" type="number" min="1" max="400" inputmode="numeric"></div>
+      <div class="f" id="p-start-f" style="margin-top:8px"><label for="p-start">Activo desde</label><input id="p-start" type="date"></div>
+      <div class="f" id="p-trips-f" style="margin-top:8px"><label for="p-trips">Viajes del bono</label><input id="p-trips" type="number" min="1" max="200" inputmode="numeric"></div>
+      <div class="f" id="p-used-f" style="margin-top:8px"><label for="p-used">Viajes ya usados</label><input id="p-used" type="number" min="0" max="200" inputmode="numeric"></div>
+      <div class="row" style="margin-top:12px"><button class="pri" id="p-save" type="button">Guardar</button></div>
+      <div class="note" id="p-info" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="p-renew"><h2>Renovación rápida</h2><div class="note">Si hoy has comprado uno nuevo, desliza y se aplicará desde hoy.</div><div id="slider2"></div></div>
+  </section>
+  <section id="view-about" hidden>
+    <div class="card"><h2>Acerca de</h2>
+      <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
+      <p class="note">El tren anterior es una estimación deducida de los horarios. Los datos de tu abono se guardan solo en este dispositivo.</p>
+    </div>
+  </section>
+  <div id="view-sched" hidden>
   <div id="search">
     <div class="card">
       <div class="row">
@@ -276,8 +337,9 @@ var M={line:'',sel:null,timer:null,map:null,lineLayer:null,trainLayer:null};
 var SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 var REF='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 function setTab(w){
-  $('view-sched').hidden=w!=='sched';$('view-map').hidden=w!=='map';
-  $('t-sched').classList.toggle('on',w==='sched');$('t-map').classList.toggle('on',w==='map');
+  ['home','sched','map','pass','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
+  closeDrawer();
+  if(w==='home'||w==='pass'||w==='about'){renderPass();window.scrollTo(0,0)}
   if(w==='map'){
     var lf=$('line').value,op=LV.open,ox=null;
     if(op){var c=(D.day.byNum[op[0]]||[]).filter(function(t){return t.l===op[1]})[0];if(c){ox=c;lf=c.l}}
@@ -541,6 +603,7 @@ function liveBar(){
   if(!isToday()){b.className='warn';b.textContent='El tiempo real solo se aplica al día de hoy.'}
   else if(LV.ok){b.className='warn okk';b.innerHTML='<b>Tiempo real activo</b>'+(LV.route===0?' (vía tu Worker)':(LV.route>1?' (vía pasarela CORS)':''))+' · actualizado a las '+clock(LV.ts/1000,true)+' · '+LV.matched+' trenes con datos de retraso · '+LV.vpm+' con posición GPS'}
   else{b.className='warn';b.innerHTML='<b>Sin datos en vivo</b>: '+esc(LV.err||'conectando…')+' Se muestran los horarios y posiciones según horario.'}
+  var hl=$('homelive');if(hl){hl.className=b.className;hl.innerHTML=b.innerHTML}
   $('diagtxt').textContent=diagStr();
 }
 function afterLive(){
@@ -582,6 +645,107 @@ function startLive(){
   document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshLive(true)});
 }
 
+
+/* ---- Menú y abono ---- */
+var PASS=(function(){try{return JSON.parse(localStorage.getItem('rod_pass'))||{type:'none'}}catch(e){return {type:'none'}}})();
+function savePass(){try{localStorage.setItem('rod_pass',JSON.stringify(PASS))}catch(e){}}
+function todayS(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date())}
+function utc(s){return Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))}
+function ddiff(a,b){return Math.round((utc(b)-utc(a))/864e5)}
+function addDays(s,n){return new Date(utc(s)+n*864e5).toISOString().slice(0,10)}
+function fdate(s){return new Date(s+'T12:00:00Z').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
+var PRE={mensual:{name:'Mensual',days:30},trimestral:{name:'Trimestral',days:90},viajes:{name:'Bono 10 viajes',trips:10},custom:{name:'Mi abono',days:30}};
+function passInfo(){
+  var p=PASS;if(!p||!p.type||p.type==='none')return {kind:'none'};
+  var t=todayS();
+  if(p.type==='viajes'){var tot=+p.trips||10,left=Math.max(0,tot-(+p.used||0));return {kind:'trips',name:p.name||'Bono',left:left,total:tot,expired:left<=0}}
+  var days=+p.days||30,start=p.start||t,el=ddiff(start,t),left=days-el;
+  return {kind:'days',name:p.name||'Abono',days:days,start:start,end:addDays(start,days-1),left:Math.max(0,left),el:el,expired:left<=0,future:el<0};
+}
+function toast(m){var d=$('toast');if(!d){d=document.createElement('div');d.id='toast';document.body.appendChild(d)}d.textContent=m;d.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){d.hidden=true},3500)}
+function renewPass(){
+  var i=passInfo();
+  if(i.kind==='trips'){PASS.used=0;savePass();renderPass();toast('Bono renovado: '+i.total+' viajes disponibles.');return}
+  PASS.start=todayS();savePass();renderPass();
+  var n=passInfo();toast('Abono renovado hoy: válido '+n.days+' días, hasta el '+fdate(n.end)+'.');
+}
+function makeSlider(box,text,cb){
+  box.innerHTML='<div class="sl"><div class="slt">'+esc(text)+' →</div><div class="slh" role="button" tabindex="0" aria-label="'+esc(text)+'">🎫</div></div>';
+  var sl=box.firstChild,h=sl.lastChild,x0=0,cur=0,max=1,drag=false;
+  function mv(x){cur=x;h.style.transform='translateX('+x+'px)'}
+  h.addEventListener('pointerdown',function(e){drag=true;x0=e.clientX;max=Math.max(1,sl.clientWidth-h.offsetWidth-8);try{h.setPointerCapture(e.pointerId)}catch(_){}h.style.transition='none'});
+  h.addEventListener('pointermove',function(e){if(drag)mv(Math.max(0,Math.min(max,e.clientX-x0)))});
+  function end(){if(!drag)return;drag=false;h.style.transition='transform .2s';if(cur>=max*0.85){cb()}else mv(0)}
+  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+  h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();cb()}});
+}
+function renderPass(){
+  var i=passInfo(),chip=$('chip'),card=$('passcard'),cls='',txt='';
+  if(i.kind==='none'){txt='🎫 Añadir abono';cls=''}
+  else if(i.kind==='trips'){txt='🎫 '+i.name+' · '+(i.left?'quedan '+i.left:'agotado');cls=i.left===0?'bad':(i.left<=2?'warn':'ok')}
+  else if(i.future){txt='🎫 '+i.name+' · desde '+fdate(i.start);cls='warn'}
+  else if(i.expired){txt='🎫 '+i.name+' · caducado';cls='bad'}
+  else{txt='🎫 '+i.name+' · '+(i.left===1?'último día':'quedan '+i.left+' días');cls=i.left<=3?'warn':'ok'}
+  chip.textContent=txt;chip.className='chip '+cls;
+  var h='';
+  if(i.kind==='none'){
+    h='<h2>🎫 Mi abono</h2><p class="note">Aún no has configurado ningún abono. Añade el tuyo para ver siempre cuánto te queda.</p><button class="pri" type="button" data-t="pass">Configurar abono</button>';
+  }else if(i.kind==='trips'){
+    h='<h2>🎫 '+esc(i.name)+'</h2><div class="bigk '+cls+'">'+(i.left?i.left+' viaje'+(i.left===1?'':'s'):'Agotado')+'</div><div class="bar"><i class="'+cls+'" style="width:'+Math.round(100*i.left/i.total)+'%"></i></div><div class="note">Has usado '+(i.total-i.left)+' de '+i.total+'.</div>'+
+       (i.left?'<div class="row" style="margin-top:10px"><button class="pri" type="button" id="usetrip">Usar 1 viaje</button><button type="button" id="undotrip">Deshacer</button></div>':'<div id="slider1"></div>');
+  }else if(i.future){
+    h='<h2>🎫 '+esc(i.name)+'</h2><div class="bigk warn">Empieza el '+fdate(i.start)+'</div><div class="note">Válido '+i.days+' días hasta el '+fdate(i.end)+'.</div>';
+  }else if(i.expired){
+    h='<h2>🎫 '+esc(i.name)+'</h2><div class="bigk bad">Caducado</div><div class="note">Venció el '+fdate(i.end)+'. Si hoy has comprado uno nuevo, desliza para renovarlo '+i.days+' días más.</div><div id="slider1"></div>';
+  }else{
+    var pct=Math.round(100*i.left/i.days);
+    h='<h2>🎫 '+esc(i.name)+'</h2><div class="bigk '+cls+'">'+(i.left===1?'Último día':'Quedan '+i.left+' días')+'</div><div class="bar"><i class="'+cls+'" style="width:'+pct+'%"></i></div><div class="note">Activo desde el '+fdate(i.start)+' · caduca el '+fdate(i.end)+'.</div>';
+  }
+  card.innerHTML=h;
+  if($('slider1'))makeSlider($('slider1'),i.kind==='trips'?'Desliza: nuevo bono':'Desliza para renovar hoy',renewPass);
+  if($('usetrip')){$('usetrip').onclick=function(){PASS.used=Math.min(+PASS.trips||10,(+PASS.used||0)+1);savePass();renderPass()};$('undotrip').onclick=function(){PASS.used=Math.max(0,(+PASS.used||0)-1);savePass();renderPass()}}
+  makeSlider($('slider2'),i.kind==='trips'?'Desliza: nuevo bono':'Desliza para renovar hoy',renewPass);
+  $('p-renew').hidden=i.kind==='none';
+  fillPassForm();
+}
+function passFormVis(){
+  var t=$('p-type').value;
+  $('p-name-f').hidden=t==='none';$('p-days-f').hidden=!(t==='custom');$('p-start-f').hidden=!(t==='mensual'||t==='trimestral'||t==='custom');
+  $('p-trips-f').hidden=t!=='viajes';$('p-used-f').hidden=t!=='viajes';$('p-save').textContent=t==='none'?'Quitar abono':'Guardar';
+}
+function fillPassForm(){
+  if(document.activeElement&&/^p-/.test(document.activeElement.id||''))return;
+  var p=PASS.type?PASS:{type:'none'};
+  $('p-type').value=p.type||'none';$('p-name').value=p.name||'';$('p-days').value=p.days||30;$('p-start').value=p.start||todayS();$('p-trips').value=p.trips||10;$('p-used').value=p.used||0;
+  passFormVis();
+  var i=passInfo();$('p-info').textContent=i.kind==='days'?'Con la configuración actual: caduca el '+fdate(i.end)+'.':'';
+}
+function openDrawer(){$('drawer').hidden=false}
+function closeDrawer(){var d=$('drawer');if(d)d.hidden=true}
+function passInit(){
+  $('menub').onclick=openDrawer;$('scrim').onclick=closeDrawer;$('dclose').onclick=closeDrawer;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer()});
+  $('homelink').onclick=function(){setTab('home')};$('homelink').onkeydown=function(e){if(e.key==='Enter')setTab('home')};
+  $('chip').onclick=function(){setTab(passInfo().kind==='none'?'pass':'home')};
+  $('t-home').onclick=function(){setTab('home')};
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-t]');if(b){setTab(b.getAttribute('data-t'))}});
+  $('p-type').onchange=function(){
+    var t=$('p-type').value,pr=PRE[t];
+    if(pr){$('p-name').value=pr.name;if(pr.days)$('p-days').value=pr.days;if(pr.trips)$('p-trips').value=pr.trips}
+    passFormVis();
+  };
+  $('p-save').onclick=function(){
+    var t=$('p-type').value;
+    if(t==='none'){PASS={type:'none'};savePass();renderPass();toast('Abono eliminado.');return}
+    var pr=PRE[t],o={type:t,name:($('p-name').value||pr.name).trim().slice(0,30)};
+    if(t==='viajes'){o.trips=Math.max(1,+$('p-trips').value||10);o.used=Math.max(0,Math.min(o.trips,+$('p-used').value||0))}
+    else{o.days=t==='mensual'?30:(t==='trimestral'?90:Math.max(1,Math.min(400,+$('p-days').value||30)));o.start=$('p-start').value||todayS()}
+    PASS=o;savePass();document.activeElement&&document.activeElement.blur();renderPass();toast('Abono guardado.');setTab('home');
+  };
+  renderPass();setTab('home');
+  setInterval(renderPass,60000);
+}
+
 /* ---- Eventos ---- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-go]');if(!el)return;
@@ -604,7 +768,7 @@ Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('trips.
   var ls={};D.trips.forEach(function(x){ls[x[1]]=1});
   $('line').innerHTML='<option value="">Todas</option>'+Object.keys(ls).sort(function(a,b){return a.localeCompare(b,'es',{numeric:true})}).map(function(l){return '<option>'+esc(l)+'</option>'}).join('');
   $('sub').textContent='Horarios oficiales de Renfe (datos abiertos, generados el '+D.meta.generated+'). Estado y posición calculados según horario.';
-  buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');startLive();
+  buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');startLive();passInit();
   var m=/^#tren-(\d+)$/.exec(location.hash);if(m)openTrain(m[1],'',-1,-1);
 }).catch(function(){$('sub').textContent='No se han podido cargar los horarios.'});
 })();
