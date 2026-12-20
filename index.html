@@ -137,7 +137,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 04:05 · control de fecha</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 04:25 · R2 Nord y R2 Sud</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -250,6 +250,15 @@ function i18nStatic(){
 }
 document.documentElement.lang=LANG;
 function sname(i){return D.meta.stops[i][1]}
+var R2N=/^(aeroport|el prat aeroport)/,R2S=/^(castelldefels|gava|sitges|vilanova|cubelles|cunit|calafell|sant vicenc de calders|garraf|platja de castelldefels|vilafranca|l'arboc|el vendrell|segur de calafell)/;
+function lbl(x){
+  if(!x||x.l!=='R2')return x?x.l:'';
+  var p=x.p;if(p.__ln)return p.__ln;
+  var sud=false,aer=false,nrt=false;
+  p.forEach(function(r){var n=norm(sname(r[0]));
+    if(/aeroport/.test(n))aer=true;else if(R2S.test(n))sud=true;else if(/^(granollers|mollet|montcada|sant celoni|macanet|cardedeu|llinars|palautordera|gualba|la garriga|parets|les franqueses|la llagosta|martorelles|sant andreu comtal|clot|arenys|empalme)/.test(n))nrt=true});
+  return p.__ln=aer?'R2 Nord':sud?'R2 Sud':nrt?'R2 Nord':'R2';
+}
 function color(l){var c=D.meta.colors[l];return c?'#'+c:'#666'}
 function madrid(){
   var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};
@@ -368,7 +377,7 @@ function findTransfers(F,minT){
   return Object.keys(best).map(function(k){return best[k]}).sort(function(a,b){return a.dep-b.dep});
 }
 function trfHtml(list,s){
-  function leg(x,k,j){return '<div class="item" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+k+'" data-j="'+j+'"><span class="tm">'+hhmm(x.p[k][2])+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="de">'+esc(sname(x.p[k][0]))+' → '+esc(sname(x.p[j][0]))+'</span><span class="tm">'+hhmm(x.p[j][1])+'</span></div>'}
+  function leg(x,k,j){return '<div class="item" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+k+'" data-j="'+j+'"><span class="tm">'+hhmm(x.p[k][2])+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+'</span><span class="de">'+esc(sname(x.p[k][0]))+' → '+esc(sname(x.p[j][0]))+'</span><span class="tm">'+hhmm(x.p[j][1])+'</span></div>'}
   return list.map(function(r){
     var wait=Math.round(r.B.p[r.m][2]-r.A.p[r.q][1]),tot=Math.round(r.arr-r.dep);
     return '<div style="border-top:1px solid #0001;padding:8px 0"><div class="note"><b>'+hhmm(r.dep)+' → '+hhmm(r.arr)+'</b> · '+(tot>=60?Math.floor(tot/60)+' h '+tot%60+' min':tot+' min')+'</div>'+
@@ -409,7 +418,7 @@ function search(){
   }
   rows.forEach(function(r){
     var x=r.x;
-    h+='<div class="item" data-go=""'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><span class="tm">'+tmc(r.t,delayAt(r.x,r.k))+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="de">→ '+esc(sname(x.d))+(isCancel(x)?' · CANCELADO':'')+(cdHtml(x,r.k,90)?'<br>'+cdHtml(x,r.k,90):'')+'</span><span class="ar">'+(r.j>=0?__('llega ')+hhmm(x.p[r.j][1]):esc(x.n))+'</span></div>';
+    h+='<div class="item" data-go=""'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><span class="tm">'+tmc(r.t,delayAt(r.x,r.k))+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+'</span><span class="de">→ '+esc(sname(x.d))+(isCancel(x)?' · CANCELADO':'')+(cdHtml(x,r.k,90)?'<br>'+cdHtml(x,r.k,90):'')+'</span><span class="ar">'+(r.j>=0?__('llega ')+hhmm(x.p[r.j][1]):esc(x.n))+'</span></div>';
   });
   out.innerHTML=h+trH+'</div>';
 }
@@ -452,7 +461,7 @@ function renderTrain(x,k,j){
   }).join('');
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':__('<span class="st">Programado</span>');
   var srcTxt=!pos?'':pos.src==='real'?__('Posición real (GPS)')+(pos.ts?__(' · actualizada a las ')+clock(pos.ts,true):'')+'.':pos.src==='est'?__('Posición estimada: horario más el retraso que indica el feed de Renfe.'):__('Posición según horario, no real. ')+liveWhy(x);
-  return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
+  return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
    '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+(cdHtml(x,k)?'<div style="margin-top:8px">'+cdHtml(x,k).replace('class="cd"','class="cd" style="font-size:.95rem;padding:4px 14px"')+'</div>':'')+
    (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">'+srcTxt+'</div>':'')+incidentsHtml(x)+
    '<details class="tmd" style="margin-top:10px"'+(LV.tmOpen?' open':'')+'><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
@@ -1540,7 +1549,7 @@ function renderShared(){
     rows+='<tr class="'+(past?'past':'')+(pos&&pos.row===i?' here':'')+'"><td>'+esc(sname(x.p[i][0]))+(i===k?__(' ·origen'):'')+(i===j?__(' ·destino'):'')+'</td><td class="t">'+tmc(x.p[i][1],today?delayAt(x,i):null)+'</td></tr>';
   }
   b.innerHTML='<h2>'+__('📍 Viaje compartido')+'</h2>'+
-    '<div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="big">'+__('Tren')+' '+esc(x.n)+'</span>'+st+'</div>'+
+    '<div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+'</span><span class="big">'+__('Tren')+' '+esc(x.n)+'</span>'+st+'</div>'+
     (today?'':'<div class="warn">'+T('Este viaje es del {d}.',{d:new Date(D.day.date+'T12:00:00').toLocaleDateString(LOC[LANG],{weekday:'long',day:'numeric',month:'long'})})+'</div>')+
     '<div class="big2" style="margin-top:10px">'+__('Llega a')+' '+esc(sname(x.p[j][0]))+'<br>'+(dd>=1?'<b class="es2">'+hhmm(arrAt)+'</b> <s class="old">'+hhmm(x.p[j][1])+'</s> <span class="dl">+'+dd+'′</span>':hhmm(x.p[j][1]))+'</div>'+
     (eta?'<div style="margin-top:6px"><span class="cd" style="font-size:.95rem;padding:4px 14px">⏳ '+eta+'</span></div>':'')+
