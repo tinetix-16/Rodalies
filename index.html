@@ -113,11 +113,11 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-pass" hidden>
     <div class="card" id="p-lock" hidden><h2>🔒 Mi abono</h2><p class="note">Tu abono se guarda en tu cuenta. Inicia sesión para verlo y configurarlo.</p><button class="pri" type="button" data-t="acct">Entrar o crear cuenta</button></div>
     <div class="card" id="p-card"><h2>Mi abono</h2>
-      <div class="f"><label for="p-type">Tipo</label><select id="p-type"><option value="none">Sin abono</option><option value="mensual">Mensual (30 días)</option><option value="trimestral">Trimestral (90 días)</option><option value="viajes">Bono de 10 viajes</option><option value="custom">Personalizado (por días)</option></select></div>
+      <div class="f"><label for="p-type">Tipo</label><select id="p-type"><option value="none">Sin abono</option><option value="mensual">Mensual (30 días)</option><option value="trimestral">Trimestral (90 días)</option><option value="viajes">Bono (viajes ilimitados)</option><option value="custom">Personalizado (por días)</option></select></div>
       <div class="f" id="p-name-f" style="margin-top:8px"><label for="p-name">Nombre</label><input id="p-name" maxlength="30"></div>
       <div class="f" id="p-days-f" style="margin-top:8px"><label for="p-days">Duración (días)</label><input id="p-days" type="number" min="1" max="400" inputmode="numeric"></div>
       <div class="f" id="p-start-f" style="margin-top:8px"><label for="p-start">Activo desde</label><input id="p-start" type="date"></div>
-      <div class="f" id="p-unl-f" style="margin-top:8px"><label class="opt"><input type="checkbox" id="p-unl"><span>♾️ Viajes ilimitados</span></label></div>
+      <div class="f" id="p-unl-f" hidden><input type="checkbox" id="p-unl" checked></div>
       <div class="f" id="p-trips-f" style="margin-top:8px"><label for="p-trips">Viajes del bono</label><input id="p-trips" type="number" min="1" max="200" inputmode="numeric"></div>
       <div class="f" id="p-used-f" style="margin-top:8px"><label for="p-used">Viajes ya usados</label><input id="p-used" type="number" min="0" max="200" inputmode="numeric"></div>
       <div class="row" style="margin-top:12px"><button class="pri" id="p-save" type="button">Guardar</button></div>
@@ -134,7 +134,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 03:20 · bono ilimitado</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 03:35 · bono ilimitado</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -947,13 +947,13 @@ function utc(s){return Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))}
 function ddiff(a,b){return Math.round((utc(b)-utc(a))/864e5)}
 function addDays(s,n){return new Date(utc(s)+n*864e5).toISOString().slice(0,10)}
 function fdate(s){return new Date(s+'T12:00:00Z').toLocaleDateString(LOC[LANG],{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
-var PRE={mensual:{name:'Mensual',days:30},trimestral:{name:'Trimestral',days:90},viajes:{name:'Bono 10 viajes',trips:10},custom:{name:'Mi abono',days:30}};
+var PRE={mensual:{name:'Mensual',days:30},trimestral:{name:'Trimestral',days:90},viajes:{name:'Bono ilimitado'},custom:{name:'Mi abono',days:30}};
 function passInfo(){
   if(SB&&!AUTHREADY)return {kind:'loading'};
   if(!SB||!USER)return {kind:'locked'};
   var p=PASS;if(!p||!p.type||p.type==='none')return {kind:'none'};
   var t=todayS();
-  if(p.type==='viajes'&&+p.trips===-1)return {kind:'unl',name:__(p.name||__('Bono'))};
+  if(p.type==='viajes')return {kind:'unl',name:__(!p.name||/10 viajes/.test(p.name)?'Bono ilimitado':p.name)};
   if(p.type==='viajes'){var tot=+p.trips||10,left=Math.max(0,tot-(+p.used||0));return {kind:'trips',name:__(p.name||__('Bono')),left:left,total:tot,expired:left<=0}}
   var days=+p.days||30,start=p.start||t,el=ddiff(start,t),left=days-el;
   return {kind:'days',name:__(p.name||__('Abono')),days:days,start:start,end:addDays(start,days-1),left:Math.max(0,left),el:el,expired:left<=0,future:el<0};
@@ -1016,7 +1016,7 @@ function renderPass(){
 function passFormVis(){
   var t=$('p-type').value;
   $('p-name-f').hidden=t==='none';$('p-days-f').hidden=!(t==='custom');$('p-start-f').hidden=!(t==='mensual'||t==='trimestral'||t==='custom');
-  var un=$('p-unl').checked;$('p-unl-f').hidden=t!=='viajes';$('p-trips-f').hidden=t!=='viajes'||un;$('p-used-f').hidden=t!=='viajes'||un;$('p-save').textContent=t==='none'?__('Quitar abono'):__('Guardar');
+  $('p-trips-f').hidden=true;$('p-used-f').hidden=true;$('p-save').textContent=t==='none'?__('Quitar abono'):__('Guardar');
 }
 function fillPassForm(){
   if(document.activeElement&&/^p-/.test(document.activeElement.id||''))return;
@@ -1045,7 +1045,7 @@ function passInit(){
     var t=$('p-type').value;
     if(t==='none'){PASS={type:'none'};savePass();renderPass();toast(__('Abono eliminado.'));return}
     var pr=PRE[t],nm=($('p-name').value||'').trim();if(!nm||nm===__(pr.name))nm=pr.name;var o={type:t,name:nm.slice(0,30)};
-    if(t==='viajes'&&$('p-unl').checked){o.trips=-1;o.used=0;if(nm===pr.name)o.name='Bono ilimitado'}
+    if(t==='viajes'){o.trips=-1;o.used=0;if(!nm||nm===pr.name||/10 viajes/.test(nm))o.name='Bono ilimitado'}
     else if(t==='viajes'){o.trips=Math.max(1,+$('p-trips').value||10);o.used=Math.max(0,Math.min(o.trips,+$('p-used').value||0))}
     else{o.days=t==='mensual'?30:(t==='trimestral'?90:Math.max(1,Math.min(400,+$('p-days').value||30)));o.start=$('p-start').value||todayS()}
     PASS=o;savePass();document.activeElement&&document.activeElement.blur();renderPass();toast(__('Abono guardado.'));setTab('home');
