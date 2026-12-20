@@ -64,7 +64,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .tabs button.on{background:var(--tx);color:var(--bg)}
 .mini{padding:6px 10px;font-size:.82rem;border-radius:99px}
 .fv{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd)}.fv:last-child{border-bottom:0}
-.fv .fi{font-size:1.4rem}.fv .ft{flex:1;min-width:0}.fv .ft b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv .fi{font-size:1.4rem}.fv .ft{flex:1;min-width:0}.fv .ft b{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .fv button{padding:6px 10px;font-size:.85rem}.fv.off{opacity:.55}
 .dchips{display:flex;gap:6px;flex-wrap:wrap}.dchips button{width:42px;height:42px;padding:0;border-radius:50%;font-weight:650}.dchips button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 #sheet{position:fixed;inset:0;z-index:3500;display:flex;align-items:flex-end;justify-content:center}
@@ -121,7 +121,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 18:30 · tren de perfil y parado</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 18:40 · favoritos legibles</p>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
   </section>
@@ -916,6 +916,7 @@ function favSub(f){
   if(f.kind==='route')return (f.origin||'')+(f.dest?' → '+f.dest:'')+(f.line?' · '+f.line:'')+' · '+d;
   return __('Línea ')+f.line+' · '+d;
 }
+function subOf(f){var sb=favSub(f);if(f.label&&sb.indexOf(f.label)===0){var r=sb.slice(f.label.length).replace(/^\s*·\s*/,'');if(r)return r}return sb}
 function renderFavs(){
   var b=$('favlist');if(!b)return;
   if(!SB){b.innerHTML=__('<p class="note">Las cuentas todavía no están activadas en esta web.</p>');return}
@@ -925,8 +926,8 @@ function renderFavs(){
   if(!FAVS.length){b.innerHTML=addBtn+__('<p class="note">Aún no tienes favoritos. Busca un tren o un trayecto y pulsa ⭐ para guardarlo. Puedes elegir en qué días de la semana lo coges.</p><button type="button" data-t="sched">Buscar trenes</button>');$('fav-addroute').onclick=openRouteFav;return}
   var arr=FAVS.slice().sort(function(a,b){return (favToday(b)?1:0)-(favToday(a)?1:0)});
   b.innerHTML=addBtn+'<div class="note" style="margin:0 0 4px">'+__('Toca un trayecto para ver los próximos trenes.')+'</div>'+arr.map(function(f){
-    return '<div class="fv'+(favToday(f)?'':' off')+'"><span class="fi">'+favIcon(f)+'</span><div class="ft" data-favopen="'+f.id+'" style="cursor:pointer"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+esc(favSub(f))+'</span></div>'+
-      '<button type="button" data-favopen="'+f.id+__('">Ver</button><button type="button" data-favbell="')+f.id+'" aria-label="'+__('Avisos')+'">'+(f.notify?'🔔':'🔕')+'</button><button type="button" data-favdel="'+f.id+'" aria-label="'+__('Borrar')+'">✕</button></div>';
+    return '<div class="fv'+(favToday(f)?'':' off')+'"><span class="fi">'+favIcon(f)+'</span><div class="ft" data-favopen="'+f.id+'" style="cursor:pointer"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+esc(subOf(f))+'</span></div>'+
+      '<button type="button" data-favbell="'+f.id+'" aria-label="'+__('Avisos')+'">'+(f.notify?'🔔':'🔕')+'</button><button type="button" data-favdel="'+f.id+'" aria-label="'+__('Borrar')+'">✕</button></div>';
   }).join('')+__('<div class="note" style="margin-top:8px">Los favoritos de otros días aparecen atenuados.</div>');
   $('fav-addroute').onclick=openRouteFav;
 }
