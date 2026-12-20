@@ -238,7 +238,7 @@ function renderTrain(x,k,j){
       (mv?'<tr class="mvrow"><td colspan="4"><div class="track"><span class="tic movei">🚆</span><span class="tl">en trayecto hacia '+esc(sname(x.p[i+1][0]))+'</span></div></td></tr>':'');
   }).join('');
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':'<span class="st">Programado</span>';
-  var srcTxt=!pos?'':pos.src==='real'?'Posición real (GPS)'+(pos.ts?' · actualizada a las '+clock(pos.ts,true):'')+'.':pos.src==='est'?'Posición estimada: horario más el retraso que indica el feed de Renfe.':'Posición según horario, no real: este tren no tiene datos en vivo en el feed.';
+  var srcTxt=!pos?'':pos.src==='real'?'Posición real (GPS)'+(pos.ts?' · actualizada a las '+clock(pos.ts,true):'')+'.':pos.src==='est'?'Posición estimada: horario más el retraso que indica el feed de Renfe.':'Posición según horario, no real. '+liveWhy(x);
   return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="big">Tren '+esc(x.n)+'</span>'+st+(x.added?'<span class="st">Servicio especial</span>':'')+'</div>'+
    '<div style="margin-top:6px">'+esc(sname(x.o))+' <b>'+hhmm(x.dep)+'</b> → '+esc(sname(x.d))+' <b>'+hhmm(x.arr)+'</b></div>'+
    (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">'+srcTxt+'</div>':'')+
@@ -247,6 +247,7 @@ function renderTrain(x,k,j){
    (x.prev?'<button type="button" data-go="'+esc(x.prev.t.n)+'|'+esc(x.prev.t.l)+'">← Tren anterior '+esc(x.prev.t.n)+'</button>':'<span class="est">Sin tren anterior estimado en la terminal.</span>')+
    (x.next?'<button type="button" data-go="'+esc(x.next.t.n)+'|'+esc(x.next.t.l)+'">Tren siguiente '+esc(x.next.t.n)+' →</button>':'')+'</div>'+
    (x.prev?'<div class="est">Anterior (estimado): '+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?' (retraso '+Math.round(curDelay(x.prev.t))+' min)':'')+'; este tren sale '+x.prev.gap+' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>':'')+
+   '<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">'+esc(diagStr())+'</pre></details>'+
    '<div class="est">Se actualiza solo cada 10 s · última vez a las '+clock(Date.now()/1000,true)+(LV.ok?' (feed de las '+clock(LV.ts/1000,true)+')':'')+'. <button type="button" id="refnow">Actualizar ya</button></div>'+
    '<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>'+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+'" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>';
@@ -523,12 +524,21 @@ function livePos(x){
   }
   return out;
 }
+function diagStr(){return JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,ruta:['directo','allorigins','codetabs','thingproxy','corsproxy'][LV.route],intentos:LV.tried,conRetraso:LV.nd,sinParadaCoincidente:LV.nd0,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1)}
+function liveWhy(x){
+  if(!isToday())return '';
+  if(!LV.ts&&!LV.err)return 'Conectando con el feed de Renfe…';
+  if(!LV.ok)return 'No se pudo leer el feed de Renfe: '+(LV.err||'sin respuesta')+'.';
+  var r=liveOf(x);
+  if(!r)return 'El feed de Renfe se ha leído ('+LV.ntu+' trenes, '+LV.matched+' emparejados con el horario) pero no incluye el tren '+x.n+' en este momento.';
+  return 'El feed incluye este tren pero sin una hora de paso que coincida con sus paradas.';
+}
 function liveBar(){
   var b=$('livebar');
   if(!isToday()){b.className='warn';b.textContent='El tiempo real solo se aplica al día de hoy.'}
   else if(LV.ok){b.className='warn okk';b.innerHTML='<b>Tiempo real activo</b>'+(LV.route?' (vía pasarela CORS)':'')+' · actualizado a las '+clock(LV.ts/1000,true)+' · '+LV.matched+' trenes con datos de retraso · '+LV.vpm+' con posición GPS'}
   else{b.className='warn';b.innerHTML='<b>Sin datos en vivo</b>: '+esc(LV.err||'conectando…')+' Se muestran los horarios y posiciones según horario.'}
-  $('diagtxt').textContent=JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,ruta:['directo','proxy1','proxy2'][LV.route],intentos:LV.tried,conRetraso:LV.nd,sinParadaCoincidente:LV.nd0,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1);
+  $('diagtxt').textContent=diagStr();
 }
 function afterLive(){
   liveBar();
@@ -536,14 +546,14 @@ function afterLive(){
   if(!$('detail').hidden&&LV.open&&!$('view-sched').hidden)openTrain(LV.open[0],LV.open[1],LV.open[2],LV.open[3],true);
   if(!$('view-map').hidden)drawTrains();
 }
-var ROUTES=[function(u){return u},function(u){return 'https://corsproxy.io/?url='+encodeURIComponent(u)},function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u)}];
+var ROUTES=[function(u){return u},function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},function(u){return 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)},function(u){return 'https://thingproxy.freeboard.io/fetch/'+u},function(u){return 'https://corsproxy.io/?url='+encodeURIComponent(u)}];
 LV.route=0;LV.tried=[];
 function getVia(u,i){
   return fetch(ROUTES[i](u),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||typeof j!=='object'||!('entity' in j||'header' in j))throw new Error('respuesta no válida');LV.route=i;return j});
 }
 function fetchJson(u){
-  var order=[LV.route].concat([0,1,2].filter(function(i){return i!==LV.route})),errs=[];
-  return order.reduce(function(p,i){return p.catch(function(){return getVia(u,i).catch(function(e){errs.push(['directo','proxy1','proxy2'][i]+': '+((e&&e.message)||e));throw e})})},Promise.reject()).catch(function(){LV.tried=errs;throw new Error(errs.join('; '))});
+  var order=[LV.route].concat([0,1,2,3,4].filter(function(i){return i!==LV.route})),errs=[];
+  return order.reduce(function(p,i){return p.catch(function(){return getVia(u,i).catch(function(e){errs.push(['directo','allorigins','codetabs','thingproxy','corsproxy'][i]+': '+((e&&e.message)||e));throw e})})},Promise.reject()).catch(function(){LV.tried=errs;throw new Error(errs.join('; '))});
 }
 function refreshLive(force){
   if(!D.day)return;
