@@ -96,6 +96,11 @@ Deno.serve(async (req) => {
   const todayFavs = (favs || []).filter((f: A) => !f.days || !f.days.length || f.days.includes(dow));
   if (!todayFavs.length) return Response.json({ favs: 0 });
 
+  const { data: prefRows } = await sb.from("notif_prefs").select("*");
+  const PR: A = {};
+  (prefRows || []).forEach((r: A) => (PR[r.user_id] = r));
+  const pf = (uid: string) => ({ delays: true, cancels: true, incidents: true, delay_min: 10, ...(PR[uid] || {}) });
+
   const { meta, trips, pats } = await statics();
   const sv: A = {};
   (meta.dates[date] || []).forEach((s: string) => (sv[s] = 1));
@@ -191,15 +196,16 @@ Deno.serve(async (req) => {
   const addLines = (uid: string, ls: string[]) => { const s = (linesOf[uid] = linesOf[uid] || new Set()); ls.forEach((l) => s.add(l)); };
 
   for (const f of todayFavs) {
-    const md = f.min_delay || 10;
+    const P = pf(f.user_id);
+    const md = P.delay_min || 10;
     if (f.kind === "train") {
       for (const x of (byNum[f.train_num] || []).filter((q: A) => !f.line || q.l === f.line)) {
         addLines(f.user_id, [x.l]);
         const st = stat(x);
         if (nowMin > x.arr + Math.max(st.d, 0) + 15) continue;
         const nm = `Tren ${x.n} (${x.l}) ${sname(x.p[0][0])} → ${sname(x.p[x.p.length - 1][0])}`;
-        if (st.cancel) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|C`, title: "🚫 Tren cancelado", body: `${nm}, ${hh(x.dep)}` });
-        else if (st.d >= md) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|D${Math.floor(st.d / 10) * 10}`, title: `⏱ Retraso de ${st.d} min`, body: `${nm}, sale a las ${hh(x.dep)}` });
+        if (st.cancel) { if (P.cancels) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|C`, title: "🚫 Tren cancelado", body: `${nm}, ${hh(x.dep)}` }); }
+        else if (st.d >= md && P.delays) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|D${Math.floor(st.d / 10) * 10}`, title: `⏱ Retraso de ${st.d} min`, body: `${nm}, sale a las ${hh(x.dep)}` });
       }
     } else if (f.kind === "route") {
       const os = new Set(byName[norm(f.origin)] || []), ds = f.dest ? new Set(byName[norm(f.dest)] || []) : null;
@@ -215,8 +221,8 @@ Deno.serve(async (req) => {
           const d = delayAt(x, k) ?? 0;
           if (t + Math.max(d, 0) < nowMin - 2 || t > nowMin + 120) break;
           const st = stat(x);
-          if (st.cancel) found.push({ key: `${f.id}|${date}|${x.l}|${x.n}|C`, txt: `${hh(t)} cancelado` });
-          else if (Math.round(d) >= md) found.push({ key: `${f.id}|${date}|${x.l}|${x.n}|D${Math.floor(Math.round(d) / 10) * 10}`, txt: `${hh(t)} con ${Math.round(d)} min de retraso` });
+          if (st.cancel) { if (P.cancels) found.push({ key: `${f.id}|${date}|${x.l}|${x.n}|C`, txt: `${hh(t)} cancelado` }); }
+          else if (Math.round(d) >= md && P.delays) found.push({ key: `${f.id}|${date}|${x.l}|${x.n}|D${Math.floor(Math.round(d) / 10) * 10}`, txt: `${hh(t)} con ${Math.round(d)} min de retraso` });
           break;
         }
       }
@@ -229,14 +235,15 @@ Deno.serve(async (req) => {
         if (x.l !== f.line) continue;
         if (x.dep > nowMin + 90 || x.arr < nowMin - 5) continue;
         const st = stat(x);
-        if (st.cancel) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|C`, title: `🚫 ${f.line}: tren cancelado`, body: `Tren ${x.n}, ${sname(x.p[0][0])} → ${sname(x.p[x.p.length - 1][0])}, ${hh(x.dep)}` });
-        else if (st.d >= md) { nd++; mx = Math.max(mx, st.d); }
+        if (st.cancel) { if (P.cancels) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|C`, title: `🚫 ${f.line}: tren cancelado`, body: `Tren ${x.n}, ${sname(x.p[0][0])} → ${sname(x.p[x.p.length - 1][0])}, ${hh(x.dep)}` }); }
+        else if (st.d >= md && P.delays) { nd++; mx = Math.max(mx, st.d); }
       }
       if (nd) push(f.user_id, { key: `${f.id}|${date}|L|${Math.floor(now / 1800e3)}`, title: `⏱ ${f.line}: retrasos`, body: `${nd} tren${nd > 1 ? "es" : ""} con retraso de ${md}+ min (hasta ${mx} min)` });
     }
   }
   // Incidencias de las líneas que usa cada usuario
   for (const uid of Object.keys(linesOf)) {
+    if (!pf(uid).incidents) continue;
     for (const a of alerts) {
       if ([...a.lines].some((l: string) => linesOf[uid].has(l))) {
         push(uid, { key: `A|${a.id}`, title: `⚠️ Incidencia ${[...a.lines].filter((l: string) => linesOf[uid].has(l)).join(", ")}`, body: a.text.slice(0, 220) });

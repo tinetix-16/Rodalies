@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=12"></script>
+<script src="i18n.js?v=13"></script>
 </head>
 <body>
 <style>
@@ -88,6 +88,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <button type="button" data-t="sched">🚆 Horarios</button>
   <button type="button" data-t="map">🗺️ Mapa</button>
   <button type="button" data-t="fav">⭐ Favoritos</button>
+  <button type="button" data-t="notif">🔔 Notificaciones</button>
   <button type="button" data-t="pass">🎫 Mi abono</button>
   <button type="button" data-t="acct">👤 Mi cuenta</button>
   <button type="button" data-t="set">⚙️ Ajustes</button>
@@ -123,12 +124,13 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   </section>
   <section id="view-fav" hidden><div class="card"><h2>⭐ Mis favoritos</h2><div id="favlist"></div></div></section>
   <section id="view-acct" hidden><div class="card" id="acctbox"></div></section>
+  <section id="view-notif" hidden><div class="card"><h2>🔔 Notificaciones</h2><div id="notbox"></div></div></section>
   <section id="view-admin" hidden><div class="card"><h2>🛠️ Administración</h2><div id="admbox"></div></div></section>
   <section id="view-set" hidden><div class="card"><h2>⚙️ Ajustes</h2><div id="setbox"></div></div></section>
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 01:00 · menú Administración</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 01:30 · menú Notificaciones</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -432,10 +434,10 @@ var SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapS
 var REF='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 function setTab(w){
   if(w==='admin'&&!isAdmin())w='home';
-  ['home','sched','map','pass','fav','acct','set','admin','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
+  ['home','sched','map','pass','fav','acct','set','admin','notif','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
   closeDrawer();
   if(w==='home'||w==='pass'||w==='about'||w==='fav'||w==='acct'||w==='set'){renderPass();window.scrollTo(0,0)}
-  if(w==='fav')renderFavs();if(w==='acct')renderAcct();if(w==='set')renderSettings();if(w==='admin'){renderAdmin();window.scrollTo(0,0)}
+  if(w==='fav')renderFavs();if(w==='acct')renderAcct();if(w==='set')renderSettings();if(w==='admin'){renderAdmin();window.scrollTo(0,0)}if(w==='notif'){renderNotif();window.scrollTo(0,0)}
   if(w==='map'){
     var lf=$('line').value,op=LV.open,ox=null;
     if(op){var c=(D.day.byNum[op[0]]||[]).filter(function(t){return t.l===op[1]})[0];if(c){ox=c;lf=c.l}}
@@ -992,10 +994,8 @@ function renderAcct(){
   }
   if(USER){
     b.innerHTML=__('<h2>👤 Mi cuenta</h2><p>Sesión iniciada como<br><b>')+esc(USER.email||'')+__('</b></p><div class="note">Tus favoritos se guardan en tu cuenta y estarán en cualquier dispositivo donde entres.</div>')+
-      pushCard()+
       __('<div class="row" style="margin-top:12px"><button type="button" id="a-chpw">🔑 Cambiar contraseña</button><button type="button" id="a-out">Cerrar sesión</button></div>');
     $('a-chpw').onclick=function(){RECOVERY=true;renderAcct()};
-    pushRender();
     $('a-out').onclick=function(){SB.auth.signOut().then(function(){toast(__('Sesión cerrada.'))})};
     return;
   }
@@ -1259,11 +1259,11 @@ function pushRender(){
   if(Notification.permission==='denied'){st.textContent=__('Has bloqueado las notificaciones para esta web. Actívalas en los ajustes del dispositivo.');bt.innerHTML='';return}
   navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
     if(sub){
-      st.textContent=__('Avisos activados en este dispositivo: te avisaremos de retrasos de 10 min o más, cancelaciones e incidencias en tus favoritos con 🔔.');
+      st.textContent=__('Avisos activados en este dispositivo. Elige abajo qué tipos de aviso quieres recibir; solo se envían para tus favoritos con 🔔.');
       bt.innerHTML='<button type="button" id="push-test">'+__('Probar aviso')+'</button><button type="button" id="push-off">'+__('Desactivar')+'</button>';
       $('push-off').onclick=pushOff;$('push-test').onclick=pushTest;
     }else{
-      st.textContent=__('Recibe un aviso en este dispositivo cuando uno de tus favoritos tenga un retraso de 10 min o más, se cancele o haya una incidencia.');
+      st.textContent=__('Activa los avisos en este dispositivo para recibir alertas de tus favoritos con 🔔.');
       bt.innerHTML='<button type="button" class="pri" id="push-on">'+__('Activar avisos')+'</button>';
       $('push-on').onclick=pushOn;
     }
@@ -1328,6 +1328,39 @@ function forceUpdate(){
   Promise.all(jobs).catch(function(){}).then(function(){setTimeout(function(){location.reload()},400)});
 }
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='upd')forceUpdate()});
+
+/* ---- Preferencias de notificaciones ---- */
+var NP={delays:true,delay_min:10,cancels:true,incidents:true};
+function loadNotifPrefs(){
+  if(!SB||!USER)return Promise.resolve();
+  return SB.from('notif_prefs').select('*').maybeSingle().then(function(r){
+    if(r.data){NP={delays:r.data.delays!==false,delay_min:r.data.delay_min||10,cancels:r.data.cancels!==false,incidents:r.data.incidents!==false};if(!$('view-notif').hidden)renderNotif()}
+  });
+}
+function saveNotifPrefs(){
+  if(!SB||!USER)return;
+  SB.from('notif_prefs').upsert({user_id:USER.id,delays:NP.delays,delay_min:NP.delay_min,cancels:NP.cancels,incidents:NP.incidents,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(function(r){
+    toast(r.error?__('No se pudo guardar:')+' '+r.error.message:__('Preferencias guardadas.'));
+  });
+}
+function renderNotif(){
+  var b=$('notbox');if(!b)return;
+  if(!SB){b.innerHTML='<p class="note">'+__('Las cuentas todavía no están activadas en esta web.')+'</p>';return}
+  if(!USER){b.innerHTML='<p class="note">'+__('Entra en tu cuenta para guardar trenes, trayectos y líneas favoritas.')+'</p><button class="pri" type="button" data-t="acct">'+__('Entrar o crear cuenta')+'</button>';return}
+  if(!flag('push')){b.innerHTML='<p class="note">'+__('Los avisos están desactivados temporalmente.')+'</p>';return}
+  var dm=[5,10,15,20];
+  b.innerHTML=pushCard().replace('margin:12px 0 0','margin:0')+
+    '<div class="card" style="margin:12px 0 0"><b>'+__('¿Qué avisos quieres recibir?')+'</b><div class="note">'+__('Se aplican a tus favoritos con 🔔. Puedes activar o desactivar cada tipo por separado.')+'</div>'+
+    '<label class="opt"><input type="checkbox" id="np-d"'+(NP.delays?' checked':'')+'><span>'+__('⏱ Retrasos')+'</span></label>'+
+    '<div class="f" style="margin:0 0 6px 30px"><label for="np-m">'+__('Avisar a partir de')+'</label><select id="np-m"'+(NP.delays?'':' disabled')+'>'+dm.map(function(m){return '<option value="'+m+'"'+(m===NP.delay_min?' selected':'')+'>'+m+' min</option>'}).join('')+'</select></div>'+
+    '<label class="opt"><input type="checkbox" id="np-c"'+(NP.cancels?' checked':'')+'><span>'+__('🚫 Cancelaciones de trenes')+'</span></label>'+
+    '<label class="opt"><input type="checkbox" id="np-i"'+(NP.incidents?' checked':'')+'><span>'+__('⚠️ Incidencias en tus líneas')+'</span></label></div>';
+  pushRender();
+  $('np-d').onchange=function(){NP.delays=this.checked;$('np-m').disabled=!this.checked;saveNotifPrefs()};
+  $('np-m').onchange=function(){NP.delay_min=+this.value;saveNotifPrefs()};
+  $('np-c').onchange=function(){NP.cancels=this.checked;saveNotifPrefs()};
+  $('np-i').onchange=function(){NP.incidents=this.checked;saveNotifPrefs()};
+}
 function authInit(){
   document.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('[data-fav],[data-favopen],[data-favbell],[data-favdel]');if(!t)return;
@@ -1346,10 +1379,10 @@ function authInit(){
       USER=sess&&sess.user?sess.user:null;applyAdmin();
       if(ev==='PASSWORD_RECOVERY'){RECOVERY=true;setTab('acct')}
       if(ev==='SIGNED_IN'&&!RECOVERY&&!$('view-acct').hidden)setTab('home');
-      AUTHREADY=true;renderAcct();loadFavs();loadPass();loadSettings();loadRecent();
+      AUTHREADY=true;renderAcct();loadFavs();loadPass();loadSettings();loadRecent();loadNotifPrefs();
     },0);
   });
-  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;applyAdmin();if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR)setTab('acct');renderAcct();if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings();loadRecent()});
+  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;applyAdmin();if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR)setTab('acct');renderAcct();if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings();loadRecent();loadNotifPrefs()});
 }
 
 
@@ -1480,7 +1513,7 @@ function rerenderAll(){applyAdmin();
   if(!D.day)return;
   buildDateSel();$('line').options[0].text=__('Todas');
   $('sub').textContent=subText();
-  renderPass();renderFavs();renderHomeFav();renderRecent();renderAcct();renderSettings();liveBar();search();
+  renderPass();renderFavs();renderHomeFav();renderRecent();renderAcct();renderSettings();renderNotif();liveBar();search();
   if(!$('detail').hidden&&LV.open)openTrain(LV.open[0],LV.open[1],LV.open[2],LV.open[3],true);
   if(M.map)drawTrains();
 }
