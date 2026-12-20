@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=11"></script>
+<script src="i18n.js?v=12"></script>
 </head>
 <body>
 <style>
@@ -126,7 +126,8 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 23:10 · incidencias, accesibilidad y mapa del tren</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 23:40 · botón de actualizar</p>
+      <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
   </section>
@@ -1313,6 +1314,15 @@ function offlineBar(){
 }
 window.addEventListener('online',function(){offlineBar();try{refreshLive(true)}catch(e){}});
 window.addEventListener('offline',offlineBar);
+
+function forceUpdate(){
+  toast(__('Actualizando…'));
+  var jobs=[];
+  if('caches' in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+  if('serviceWorker' in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().then(function(){return r.unregister()})}))}));
+  Promise.all(jobs).catch(function(){}).then(function(){setTimeout(function(){location.reload()},400)});
+}
+document.addEventListener('click',function(e){if(e.target&&e.target.id==='upd')forceUpdate()});
 function authInit(){
   document.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('[data-fav],[data-favopen],[data-favbell],[data-favdel]');if(!t)return;
