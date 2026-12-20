@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=10"></script>
+<script src="i18n.js?v=11"></script>
 </head>
 <body>
 <style>
@@ -126,7 +126,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 22:40 · sin conexión y compartir tren</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 23:10 · incidencias, accesibilidad y mapa del tren</p>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
   </section>
@@ -264,7 +264,7 @@ function buildDay(date){
   D.trips.forEach(function(t){
     if(!sv[t[2]])return;
     var p=D.pats[t[3]],f=p[0],l=p[p.length-1];
-    list.push({n:t[0],l:t[1],p:p,o:f[0],d:l[0],dep:f[2],arr:l[1],prev:null,next:null});
+    list.push({n:t[0],l:t[1],p:p,o:f[0],d:l[0],dep:f[2],arr:l[1],w:t[4]||0,prev:null,next:null});
   });
   var arrs={},deps={};
   list.forEach(function(x){(arrs[x.d+'|'+x.l]=arrs[x.d+'|'+x.l]||[]).push(x);(deps[x.o+'|'+x.l]=deps[x.o+'|'+x.l]||[]).push(x)});
@@ -379,20 +379,22 @@ function clock(ts,sec){
 }
 var TSIDE='<svg class="tside" viewBox="0 0 130 50" width="78" height="30" aria-hidden="true"><path d="M6 8h88c8 0 14 3 20 10l9 11c2 3 3 5 3 9v4c0 3-2 5-5 5H6c-3 0-5-2-5-5V13c0-3 2-5 5-5z" fill="#e8590c"/><path d="M1 34h126v7H1z" fill="#ffd9a6"/><g fill="#2a1a12"><rect x="9" y="14" width="14" height="14" rx="3.5"/><rect x="27" y="14" width="14" height="14" rx="3.5"/><rect x="45" y="14" width="14" height="14" rx="3.5"/><path d="M82 14h14c4 0 7 2 10 6l6 8H82z"/></g><rect x="65" y="12" width="10" height="26" rx="2" fill="#c7480a" stroke="#ffe9c9" stroke-width="1.6"/><rect x="68" y="16" width="4" height="14" rx="1.5" fill="#2a1a12"/><circle cx="124" cy="36" r="2.3" fill="#fff5c2"/><rect x="8" y="42" width="112" height="3" rx="1.5" fill="#4a1d06"/><g fill="#2a1a12"><circle cx="24" cy="45" r="5"/><circle cx="42" cy="45" r="5"/><circle cx="92" cy="45" r="5"/><circle cx="108" cy="45" r="5"/></g><g fill="#c9c9cf"><circle cx="24" cy="45" r="1.8"/><circle cx="42" cy="45" r="1.8"/><circle cx="92" cy="45" r="1.8"/><circle cx="108" cy="45" r="1.8"/></g></svg>';
 function renderTrain(x,k,j){
+  var sa=isToday()?stopAlertSet(x):{};
   var pos=livePos(x),rows=x.p.map(function(r,i){
     var cls=[];
     if(pos&&pos.row>=0){var past=(pos.row%1!==0)?i<=Math.floor(pos.row):i<pos.row;if(past)cls.push('past');if(pos.row===i)cls.push('here')}
     if(i===k||i===j)cls.push('sel');
     var here=pos&&pos.state==='stop'&&pos.row===i,mv=pos&&pos.state==='move'&&pos.row===i+0.5;
-    return '<tr class="'+cls.join(' ')+'"><td>'+(here?'<div class="stoptr">'+TSIDE.replace('width="78" height="30"','width="58" height="22"').replace('class="tside"','class="tside idle"')+'</div>':'')+esc(sname(r[0]))+(i===k?__(' ·origen'):'')+(i===j?__(' ·destino'):'')+'</td><td class="t">'+tmc(r[1],delayAt(x,i))+'</td><td class="t">'+tmc(r[2],delayAt(x,i))+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>'+
+    return '<tr class="'+cls.join(' ')+'"><td>'+(here?'<div class="stoptr">'+TSIDE.replace('width="78" height="30"','width="58" height="22"').replace('class="tside"','class="tside idle"')+'</div>':'')+esc(sname(r[0]))+(stopAcc(r[0])===1?' <span title="'+esc(__('Estación accesible'))+'">♿</span>':'')+(sa[r[0]]?' <span title="'+esc(__('Incidencia en la estación'))+'">⚠️</span>':'')+(i===k?__(' ·origen'):'')+(i===j?__(' ·destino'):'')+'</td><td class="t">'+tmc(r[1],delayAt(x,i))+'</td><td class="t">'+tmc(r[2],delayAt(x,i))+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>'+
       (mv?__('<tr class="mvrow"><td colspan="4"><div class="track"><span class="movei"><svg class="tside" viewBox="0 0 130 50" width="78" height="30" aria-hidden="true"><path d="M6 8h88c8 0 14 3 20 10l9 11c2 3 3 5 3 9v4c0 3-2 5-5 5H6c-3 0-5-2-5-5V13c0-3 2-5 5-5z" fill="#e8590c"/><path d="M1 34h126v7H1z" fill="#ffd9a6"/><g fill="#2a1a12"><rect x="9" y="14" width="14" height="14" rx="3.5"/><rect x="27" y="14" width="14" height="14" rx="3.5"/><rect x="45" y="14" width="14" height="14" rx="3.5"/><path d="M82 14h14c4 0 7 2 10 6l6 8H82z"/></g><rect x="65" y="12" width="10" height="26" rx="2" fill="#c7480a" stroke="#ffe9c9" stroke-width="1.6"/><rect x="68" y="16" width="4" height="14" rx="1.5" fill="#2a1a12"/><circle cx="124" cy="36" r="2.3" fill="#fff5c2"/><rect x="8" y="42" width="112" height="3" rx="1.5" fill="#4a1d06"/><g fill="#2a1a12"><circle cx="24" cy="45" r="5"/><circle cx="42" cy="45" r="5"/><circle cx="92" cy="45" r="5"/><circle cx="108" cy="45" r="5"/></g><g fill="#c9c9cf"><circle cx="24" cy="45" r="1.8"/><circle cx="42" cy="45" r="1.8"/><circle cx="92" cy="45" r="1.8"/><circle cx="108" cy="45" r="1.8"/></g></svg></span></div><div class="tl">en trayecto hacia ')+esc(sname(x.p[i+1][0]))+'</div></td></tr>':'');
   }).join('');
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':__('<span class="st">Programado</span>');
   var srcTxt=!pos?'':pos.src==='real'?__('Posición real (GPS)')+(pos.ts?__(' · actualizada a las ')+clock(pos.ts,true):'')+'.':pos.src==='est'?__('Posición estimada: horario más el retraso que indica el feed de Renfe.'):__('Posición según horario, no real. ')+liveWhy(x);
-  return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
+  return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
    '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+(cdHtml(x,k)?'<div style="margin-top:8px">'+cdHtml(x,k).replace('class="cd"','class="cd" style="font-size:.95rem;padding:4px 14px"')+'</div>':'')+
-   (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">'+srcTxt+'</div>':'')+
-   __('<table><thead><tr><th>Parada</th><th class="t">Llega</th><th class="t">Sale</th><th class="t">Retraso</th></tr></thead><tbody>')+rows+'</tbody></table>'+
+   (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">'+srcTxt+'</div>':'')+incidentsHtml(x)+
+   '<details class="tmd" style="margin-top:10px"'+(LV.tmOpen?' open':'')+'><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
+   __('<table><thead><tr><th>Parada</th><th class="t">Llega</th><th class="t">Sale</th><th class="t">Retraso</th></tr></thead><tbody>')+rows+'</tbody></table><div class="est">'+__('♿ = estación accesible (datos del horario oficial).')+'</div>'+
    '<div class="links">'+
    (x.prev?'<button type="button" data-go="'+esc(x.prev.t.n)+'|'+esc(x.prev.t.l)+__('">← Tren anterior ')+esc(x.prev.t.n)+'</button>':__('<span class="est">Sin tren anterior estimado en la terminal.</span>'))+
    (x.next?'<button type="button" data-go="'+esc(x.next.t.n)+'|'+esc(x.next.t.l)+__('">Tren siguiente ')+esc(x.next.t.n)+' →</button>':'')+'</div>'+
@@ -410,7 +412,7 @@ function openTrain(num,line,k,j,keep){
   $('search').hidden=true;box.hidden=false;
   box.innerHTML=__('<div class="links" style="margin-bottom:0"><button type="button" id="back">← Volver a la lista</button></div>')+
     (res.length?res.map(function(x){return renderTrain(x,k,j)}).join(''):__('<div class="card">No hay ningún tren de Rodalies con el número <b>')+esc(num)+'</b> el '+esc(D.day.date)+'.</div>');
-  if(res.length)recordRecent(res[0],k,j);
+  if(res.length){recordRecent(res[0],k,j);mountTrainMap(res[0])}
   $('back').onclick=closeTrain;if($('refnow'))$('refnow').onclick=function(){refreshLive(true);if(!LV.ok)afterLive()};
   try{history.replaceState(null,'','#tren-'+num+(res.length&&res[0].l?'-'+res[0].l:''))}catch(e){}
   if(!keep)window.scrollTo(0,0);
@@ -552,7 +554,7 @@ function setupAC(id){
 
 
 /* ---- Tiempo real: feeds GTFS-RT de Renfe (JSON) ---- */
-var FEED={tu:'https://gtfsrt.renfe.com/trip_updates.json',vp:'https://gtfsrt.renfe.com/vehicle_positions.json'};
+var FEED={al:'https://gtfsrt.renfe.com/alerts.json',tu:'https://gtfsrt.renfe.com/trip_updates.json',vp:'https://gtfsrt.renfe.com/vehicle_positions.json'};
 var LV={by:{},extra:[],extraDate:'',ok:false,err:'',ts:0,matched:0,vpm:0,ntu:0,nvp:0,unm:[],unmVp:[],tuIds:[],vpIds:[],tuSample:'',vpSample:'',vpErr:'',open:null,timer:null};
 function mdMin(epoch,date){
   var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(epoch*1000)),o={};
@@ -698,6 +700,89 @@ function liveBar(){
   var hl=$('homelive');if(hl){hl.className=b.className;hl.innerHTML=b.innerHTML}
   $('diagtxt').textContent=diagStr();
 }
+
+/* ---- Incidencias (alerts.json de Renfe) ---- */
+LV.al=[];LV.alTs=0;
+function parseAlerts(j){
+  var idx=idxById(),now=Date.now()/1000,out=[];
+  function tr(t){var a=t&&t.translation||[],e=a.filter(function(x){return /^es/.test(x.language||'')})[0]||a[0];return e&&e.text||''}
+  (j.entity||[]).forEach(function(e){
+    var a=e.alert;if(!a)return;
+    var per=a.activePeriod||[];
+    if(per.length&&!per.some(function(q){return (!q.start||+q.start<=now)&&(!q.end||+q.end>=now)}))return;
+    var lines={},stops={};
+    (a.informedEntity||[]).forEach(function(ie){
+      var rid=ie.routeId||(ie.trip&&ie.trip.routeId);
+      if(rid){var r=String(rid).replace(/^\d+T\d+/,'');if(/^R/.test(r))lines[r]=1}
+      if(ie.trip&&ie.trip.tripId){var pt=parseTrip(ie.trip.tripId,'');if(pt.l)lines[pt.l]=1}
+      if(ie.stopId!=null){var si=idx[String(ie.stopId)];if(si!=null)stops[si]=1}
+    });
+    if(!Object.keys(lines).length&&!Object.keys(stops).length)return;
+    var tx=(tr(a.headerText)||tr(a.descriptionText)||'').trim();if(!tx)return;
+    out.push({id:String(e.id||tx.slice(0,30)),lines:lines,stops:stops,text:tx});
+  });
+  return out;
+}
+function loadAlerts(){
+  if(Date.now()-LV.alTs<60000)return;
+  LV.alTs=Date.now();
+  fetchJson(FEED.al).then(function(j){LV.al=parseAlerts(j);if(!$('detail').hidden)afterLive()}).catch(function(){});
+}
+function trainAlerts(x){
+  var ss={};x.p.forEach(function(r){ss[r[0]]=1});
+  return LV.al.filter(function(a){
+    if(a.lines[x.l])return true;
+    return Object.keys(a.stops).some(function(k){return ss[k]});
+  });
+}
+function stopAlertSet(x){
+  var o={};LV.al.forEach(function(a){if(a.lines[x.l]&&!Object.keys(a.stops).length)return;Object.keys(a.stops).forEach(function(k){o[k]=1})});return o;
+}
+function incidentsHtml(x){
+  if(!isToday())return '';
+  var L=trainAlerts(x);if(!L.length)return '';
+  var nm=function(a){var k=Object.keys(a.stops).filter(function(q){return x.p.some(function(r){return String(r[0])===q})}).map(function(q){return sname(+q)});return k.length?'<b>'+esc(k.join(', '))+':</b> ':''};
+  var li=L.map(function(a){return '<li>'+nm(a)+esc(a.text.length>260?a.text.slice(0,257)+'…':a.text)+'</li>'});
+  return '<div class="warn"><b>'+__('⚠️ Incidencias')+' ('+L.length+')</b><ul style="margin:6px 0 0 18px;padding:0">'+li.slice(0,3).join('')+'</ul>'+
+    (li.length>3?'<details><summary>'+T('Ver {n} más',{n:li.length-3})+'</summary><ul style="margin:6px 0 0 18px;padding:0">'+li.slice(3).join('')+'</ul></details>':'')+'</div>';
+}
+/* ---- Accesibilidad ---- */
+function stopAcc(i){var s=D.meta.stops[i];return s&&s[4]||0}
+function accChip(x){return x.w===1?'<span class="st live">'+__('♿ Tren accesible')+'</span>':(x.w===2?'<span class="st bad">'+__('♿ Tren no accesible')+'</span>':'')}
+/* ---- Mapa del tren ---- */
+var TMAP={map:null,node:null,layer:null,key:''};
+function mountTrainMap(x){
+  var slot=document.querySelector('#detail #tm-slot');if(!slot)return;
+  var det=slot.parentNode;
+  det.addEventListener('toggle',function(){LV.tmOpen=det.open;if(det.open)drawTrainMap(x,true)});
+  if(det.open)drawTrainMap(x,false);
+}
+function drawTrainMap(x,fit){
+  var slot=document.querySelector('#detail #tm-slot');if(!slot||typeof L==='undefined')return;
+  if(!TMAP.node){
+    TMAP.node=document.createElement('div');TMAP.node.style.cssText='height:280px;border-radius:12px;margin-top:8px;z-index:0';
+    slot.appendChild(TMAP.node);
+    TMAP.map=L.map(TMAP.node,{zoomSnap:0.5}).setView([41.5,2.1],9);
+    L.tileLayer(SAT,{maxZoom:19,maxNativeZoom:18,attribution:'© Esri, Maxar, Earthstar'}).addTo(TMAP.map);
+    L.tileLayer(REF,{maxZoom:19,maxNativeZoom:18,opacity:.95}).addTo(TMAP.map);
+    TMAP.layer=L.layerGroup().addTo(TMAP.map);
+  }else if(TMAP.node.parentNode!==slot)slot.appendChild(TMAP.node);
+  TMAP.map.invalidateSize();
+  var st=D.meta.stops,c=color(x.l),pts=x.p.map(function(r){return [st[r[0]][2],st[r[0]][3]]});
+  TMAP.layer.clearLayers();
+  L.polyline(pts,{color:'#fff',weight:8,opacity:.6}).addTo(TMAP.layer);
+  L.polyline(pts,{color:c,weight:5,opacity:.95}).addTo(TMAP.layer);
+  x.p.forEach(function(r,i){
+    var big=i===0||i===x.p.length-1;
+    L.circleMarker(pts[i],{radius:big?7:4,color:c,weight:2,fillColor:'#fff',fillOpacity:1}).bindTooltip(st[r[0]][1]+' · '+hhmm(r[2]),{direction:'top'}).addTo(TMAP.layer);
+  });
+  var ps=livePos(x);
+  if(ps&&ps.lat!=null&&(ps.state==='stop'||ps.state==='move')){
+    L.marker([ps.lat,ps.lon],{icon:L.divIcon({className:'',html:'<div class="tmk sel '+(ps.state==='move'?'mv ':'')+(ps.src==='real'?'':'es')+'" style="background:#ffd400">🚆</div>',iconSize:[36,36],iconAnchor:[18,18]}),zIndexOffset:1000}).addTo(TMAP.layer);
+  }
+  var key=x.l+'|'+x.n;
+  if(fit||TMAP.key!==key){TMAP.key=key;TMAP.map.fitBounds(L.latLngBounds(pts),{padding:[24,24]})}
+}
 function afterLive(){
   liveBar();
   if(!$('search').hidden)search();
@@ -720,6 +805,7 @@ function refreshLive(force){
   if(!D.day)return;
   if(!isToday()){if(Object.keys(LV.by).length||LV.extra.length){LV.by={};LV.extra=[];buildDay(D.day.date)}liveBar();return}
   if(document.hidden&&!force)return;
+  loadAlerts();
   Promise.all([fetchJson(FEED.tu),fetchJson(FEED.vp).catch(function(e){LV.vpErr=String((e&&e.message)||e);return {entity:[]}})]).then(function(a){
     try{applyFeeds(a[0],a[1]);LV.ok=true;LV.err='';LV.ts=Date.now()}catch(e){LV.ok=false;LV.err='Error al interpretar el feed: '+e.message+'.'}
     afterLive();
