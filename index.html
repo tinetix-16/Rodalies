@@ -43,10 +43,10 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
         <div class="f"><label for="line">Línea (opcional)</label><select id="line"><option value="">Todas</option></select></div>
       </div>
       <div class="row" style="margin-top:8px">
-        <div class="f"><label for="org">Estación de origen</label><input id="org" list="orglist" placeholder="Ej. Granollers Centre" autocomplete="off"></div>
-        <div class="f"><label for="dst">Estación de destino (opcional)</label><input id="dst" list="dstlist" placeholder="Ej. Barcelona-Sants" autocomplete="off"></div>
+        <div class="f"><label for="org">Estación de origen</label><div class="ac"><input id="org" placeholder="Ej. Granollers Centre" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="clr" type="button" aria-label="Borrar origen">×</button><div class="sug" id="sug-org" hidden></div></div></div>
+        <div class="f"><label for="dst">Estación de destino (opcional)</label><div class="ac"><input id="dst" placeholder="Ej. Barcelona-Sants" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="clr" type="button" aria-label="Borrar destino">×</button><div class="sug" id="sug-dst" hidden></div></div></div>
       </div>
-      <datalist id="orglist"></datalist><datalist id="dstlist"></datalist>
+      
       <details style="margin-top:10px"><summary>Ya sé el número de tren</summary>
         <div class="row" style="margin-top:8px"><input id="num" inputmode="numeric" placeholder="Número de tren (ej. 28450)" autocomplete="off" style="flex:1"><button class="pri" id="go" type="button">Buscar</button></div>
       </details>
@@ -82,6 +82,11 @@ tr.past td{color:var(--mut)}tr.sel td:first-child{font-weight:700}tr.here td{bac
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .links a,.links button{font-size:.88rem;text-decoration:none;color:inherit;border:1px solid var(--bd);border-radius:10px;padding:8px 11px;background:var(--card)}
 .est{font-size:.78rem;color:var(--mut);margin-top:6px}
+.ac{position:relative}.ac input{padding-right:40px}
+.clr{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--bd);color:var(--mut);font-size:1.2rem;line-height:1;display:none;align-items:center;justify-content:center}
+.ac.has .clr{display:flex}
+.sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:10px;max-height:38vh;overflow:auto;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.28);-webkit-overflow-scrolling:touch}
+.sug div{padding:11px 12px;border-bottom:1px solid var(--bd);cursor:pointer}.sug div:last-child{border-bottom:0}.sug div:active{background:var(--bg)}
 .tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;width:auto}.tabs button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
 .mapbox{position:relative;margin-top:8px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--bg)}
 
@@ -94,7 +99,7 @@ tr.past td{color:var(--mut)}tr.sel td:first-child{font-weight:700}tr.here td{bac
 </style>
 <script>
 (function(){
-var D={meta:null,trips:[],pats:{},day:null,names:{}},$=function(i){return document.getElementById(i)};
+var D={meta:null,trips:[],pats:{},day:null,names:{},opts:{org:[],dst:[]}},$=function(i){return document.getElementById(i)};
 function hhmm(m){m=Math.round(m);var h=Math.floor(m/60)%24,mm=((m%60)+60)%60;return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function sname(i){return D.meta.stops[i][1]}
@@ -172,8 +177,8 @@ function updateLists(){
       else if(k>0)dsts[n]=1;
     });
   });
-  function fill(id,obj){$(id).innerHTML=Object.keys(obj).sort(function(a,b){return a.localeCompare(b,'es')}).map(function(n){return '<option value="'+esc(n)+'">'}).join('')}
-  fill('orglist',orgs);fill('dstlist',dsts);
+  function names(obj){return Object.keys(obj).sort(function(a,b){return a.localeCompare(b,'es')})}
+  D.opts={org:names(orgs),dst:names(dsts)};
 }
 function search(){
   var F=filtered(),out=$('results');
@@ -344,6 +349,34 @@ function initMap(){
   $('t-sched').onclick=function(){setTab('sched')};$('t-map').onclick=function(){setTab('map')};
 }
 
+
+function setupAC(id){
+  var inp=$(id),box=$('sug-'+id),wrap=inp.parentNode,hideT=0;
+  function render(){
+    var toks=norm(inp.value.trim()).split(/[\s\-–,.]+/).filter(Boolean),list=(D.opts&&D.opts[id])||[],out=[];
+    for(var i=0;i<list.length&&out.length<40;i++){
+      var nn=norm(list[i]);
+      if(toks.every(function(t){return nn.indexOf(t)>=0}))out.push(list[i]);
+    }
+    if(!out.length){box.hidden=true;return}
+    box.innerHTML=out.map(function(n){return '<div data-v="'+esc(n)+'">'+esc(n)+'</div>'}).join('');box.hidden=false;
+  }
+  function sync(){wrap.classList.toggle('has',!!inp.value)}
+  function apply(){if(id==='org')updateLists();search()}
+  function pick(v){inp.value=v;sync();box.hidden=true;apply();inp.blur()}
+  inp.addEventListener('input',function(){sync();render()});
+  inp.addEventListener('focus',function(){clearTimeout(hideT);sync();render()});
+  inp.addEventListener('blur',function(){hideT=setTimeout(function(){box.hidden=true},200)});
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Escape')box.hidden=true;
+    if(e.key==='Enter'&&!box.hidden&&box.firstChild)pick(box.firstChild.getAttribute('data-v'));
+  });
+  box.addEventListener('mousedown',function(e){e.preventDefault()});
+  box.addEventListener('click',function(e){var d=e.target.closest('[data-v]');if(d)pick(d.getAttribute('data-v'))});
+  wrap.querySelector('.clr').addEventListener('click',function(){inp.value='';sync();apply();inp.focus();render()});
+  sync();
+}
+
 /* ---- Eventos ---- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-go]');if(!el)return;
@@ -366,7 +399,7 @@ Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('trips.
   var ls={};D.trips.forEach(function(x){ls[x[1]]=1});
   $('line').innerHTML='<option value="">Todas</option>'+Object.keys(ls).sort(function(a,b){return a.localeCompare(b,'es',{numeric:true})}).map(function(l){return '<option>'+esc(l)+'</option>'}).join('');
   $('sub').textContent='Horarios oficiales de Renfe (datos abiertos, generados el '+D.meta.generated+'). Estado y posición calculados según horario.';
-  buildDay(sel);updateLists();search();initMap();
+  buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');
   var m=/^#tren-(\d+)$/.exec(location.hash);if(m)openTrain(m[1],'',-1,-1);
 }).catch(function(){$('sub').textContent='No se han podido cargar los horarios.'});
 })();
