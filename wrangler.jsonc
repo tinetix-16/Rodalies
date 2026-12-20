@@ -1,0 +1,5 @@
+{
+  "name": "rodalies",
+  "main": "worker/src/index.js",
+  "compatibility_date": "2025-01-01"
+}
