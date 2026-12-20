@@ -12,6 +12,8 @@
 </style>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
 </head>
 <body>
 <style>
@@ -54,6 +56,18 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .slh{position:absolute;left:4px;top:4px;width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;touch-action:none;cursor:grab;box-shadow:0 1px 6px #0006}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:4000;font-weight:600;max-width:90vw;text-align:center}
 .tabs button.on{background:var(--tx);color:var(--bg)}
+.mini{padding:6px 10px;font-size:.82rem;border-radius:99px}
+.fv{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd)}.fv:last-child{border-bottom:0}
+.fv .fi{font-size:1.4rem}.fv .ft{flex:1;min-width:0}.fv .ft b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv button{padding:6px 10px;font-size:.85rem}.fv.off{opacity:.55}
+.dchips{display:flex;gap:6px;flex-wrap:wrap}.dchips button{width:42px;height:42px;padding:0;border-radius:50%;font-weight:650}.dchips button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#sheet{position:fixed;inset:0;z-index:3500;display:flex;align-items:flex-end;justify-content:center}
+#sheet .bg{position:absolute;inset:0;background:#0009}
+#sheet .pn{position:relative;background:var(--card);width:min(100%,560px);max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;animation:sup .2s ease-out}
+@keyframes sup{from{transform:translateY(100%)}}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0}.opt input{width:auto;margin-top:4px}
+.err{color:var(--ac);font-size:.85rem;margin-top:6px}.okm{color:var(--ok);font-size:.85rem;margin-top:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.seg button{width:100%}.seg button.on{background:var(--tx);color:var(--bg)}
 </style>
 <div id="topbar"><header>
   <button id="menub" type="button" aria-label="Abrir menú">☰</button>
@@ -65,7 +79,9 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <button type="button" data-t="home">🏠 Inicio</button>
   <button type="button" data-t="sched">🚆 Horarios</button>
   <button type="button" data-t="map">🗺️ Mapa</button>
+  <button type="button" data-t="fav">⭐ Favoritos</button>
   <button type="button" data-t="pass">🎫 Mi abono</button>
+  <button type="button" data-t="acct">👤 Mi cuenta</button>
   <button type="button" data-t="about">ℹ️ Acerca de</button>
 </nav></div>
 
@@ -74,6 +90,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-home">
     <div class="card hero" id="passcard"></div>
     <div class="qa"><button class="pri" type="button" data-t="sched">🚆 Buscar trenes</button><button type="button" data-t="map">🗺️ Ver mapa</button></div>
+    <div class="card" id="homefav" hidden></div>
     <div class="warn" id="homelive">Conectando con el feed de Renfe…</div>
     <div class="sub" id="sub">Cargando horarios…</div>
   </section>
@@ -90,6 +107,8 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
     </div>
     <div class="card" id="p-renew"><h2>Renovación rápida</h2><div class="note">Si hoy has comprado uno nuevo, desliza y se aplicará desde hoy.</div><div id="slider2"></div></div>
   </section>
+  <section id="view-fav" hidden><div class="card"><h2>⭐ Mis favoritos</h2><div id="favlist"></div></div></section>
+  <section id="view-acct" hidden><div class="card" id="acctbox"></div></section>
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
@@ -276,7 +295,7 @@ function search(){
   if(today)rows=rows.filter(function(r){var d=delayAt(r.x,r.k)||0;return r.t+Math.max(d,0)>=s.min-2});
   var last=rows.length?rows[rows.length-1].t:null;
   var title='Trenes desde '+esc(F.om.names.length===1?F.om.names[0]:F.o)+(F.d?' hasta '+esc(F.dm.names.length===1?F.dm.names[0]:F.d):'');
-  var h='<div class="card"><div class="big">'+title+'</div>'+matchNote('Origen',F.om)+matchNote('Destino',F.dm)+'<div class="note">'+rows.length+' tren'+(rows.length===1?'':'es')+
+  var h='<div class="card"><div class="big">'+title+'</div><div style="margin:6px 0"><button type="button" class="mini" data-fav="route">⭐ Guardar este trayecto</button></div>'+matchNote('Origen',F.om)+matchNote('Destino',F.dm)+'<div class="note">'+rows.length+' tren'+(rows.length===1?'':'es')+
     (today?' desde ahora':' ese día')+(last!==null?' · último a las '+hhmm(last):'')+(today&&total>rows.length?' ('+(total-rows.length)+' ya han salido)':'')+'</div>';
   if(!rows.length)h+='<div class="note" style="padding-top:8px">No hay trenes con estos filtros.</div>';
   rows.forEach(function(r){
@@ -313,6 +332,7 @@ function renderTrain(x,k,j){
    (x.prev?'<div class="est">Anterior (estimado): '+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?' (retraso '+Math.round(curDelay(x.prev.t))+' min)':'')+'; este tren sale '+x.prev.gap+' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>':'')+
    '<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">'+esc(diagStr())+'</pre></details>'+
    '<div class="est">Se actualiza solo cada 10 s · última vez a las '+clock(Date.now()/1000,true)+(LV.ok?' (feed de las '+clock(LV.ts/1000,true)+')':'')+'. <button type="button" id="refnow">Actualizar ya</button></div>'+
+    '<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button></div>'+
    '<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>'+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+'" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>';
 }
@@ -337,9 +357,10 @@ var M={line:'',sel:null,timer:null,map:null,lineLayer:null,trainLayer:null};
 var SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 var REF='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 function setTab(w){
-  ['home','sched','map','pass','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
+  ['home','sched','map','pass','fav','acct','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
   closeDrawer();
-  if(w==='home'||w==='pass'||w==='about'){renderPass();window.scrollTo(0,0)}
+  if(w==='home'||w==='pass'||w==='about'||w==='fav'||w==='acct'){renderPass();window.scrollTo(0,0)}
+  if(w==='fav')renderFavs();if(w==='acct')renderAcct();
   if(w==='map'){
     var lf=$('line').value,op=LV.open,ox=null;
     if(op){var c=(D.day.byNum[op[0]]||[]).filter(function(t){return t.l===op[1]})[0];if(c){ox=c;lf=c.l}}
@@ -611,6 +632,7 @@ function afterLive(){
   if(!$('search').hidden)search();
   if(!$('detail').hidden&&LV.open&&!$('view-sched').hidden)openTrain(LV.open[0],LV.open[1],LV.open[2],LV.open[3],true);
   if(!$('view-map').hidden)drawTrains();
+  if(!$('view-home').hidden&&typeof renderHomeFav==='function')renderHomeFav();
 }
 var DEFPX='https://rodalies.tinetix.workers.dev';
 function fbase(){try{return(localStorage.getItem('feedProxy')||DEFPX).replace(/\/+$/,'')}catch(e){return DEFPX}}
@@ -746,6 +768,217 @@ function passInit(){
   setInterval(renderPass,60000);
 }
 
+
+/* ---- Cuenta (Supabase) y favoritos ---- */
+var CFG=window.RODALIES_CFG||{},SB=null,USER=null,FAVS=[],FAVERR='',AUTHMODE='in',RECOVERY=false;
+try{if(CFG.supabaseUrl&&CFG.anonKey&&window.supabase)SB=window.supabase.createClient(CFG.supabaseUrl,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){SB=null}
+var DN=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],DL=['L','M','X','J','V','S','D'];
+function isoToday(){var d=new Date(todayS()+'T12:00:00Z').getUTCDay();return d===0?7:d}
+function daysTxt(a){if(!a||!a.length||a.length===7)return 'Todos los días';return a.slice().sort().map(function(i){return DN[i-1]}).join(', ')}
+function favToday(f){return !f.days||!f.days.length||f.days.indexOf(isoToday())>=0}
+function authErr(m){
+  m=String(m||'');
+  if(/Invalid login/i.test(m))return 'Email o contraseña incorrectos.';
+  if(/not confirmed/i.test(m))return 'Aún no has confirmado tu email. Revisa tu bandeja de entrada.';
+  if(/already registered|already been registered/i.test(m))return 'Ya existe una cuenta con ese email. Prueba a entrar.';
+  if(/at least/i.test(m))return 'La contraseña debe tener al menos 8 caracteres.';
+  if(/rate limit|too many/i.test(m))return 'Demasiados intentos. Espera unos minutos.';
+  if(/valid email|invalid.*email/i.test(m))return 'El email no es válido.';
+  return 'Error: '+m;
+}
+function loadFavs(){
+  if(!SB||!USER){FAVS=[];renderFavs();renderHomeFav();return Promise.resolve()}
+  return SB.from('favorites').select('*').order('created_at',{ascending:true}).then(function(r){
+    if(r.error){FAVERR=r.error.message;FAVS=[]}else{FAVERR='';FAVS=r.data||[]}
+    renderFavs();renderHomeFav();
+  });
+}
+function renderAcct(){
+  var b=$('acctbox');if(!b)return;
+  if(!SB){b.innerHTML='<h2>👤 Mi cuenta</h2><p class="note">Las cuentas todavía no están activadas en esta web.</p>';return}
+  if(RECOVERY){
+    b.innerHTML='<h2>Nueva contraseña</h2><div class="f"><label for="a-pw">Contraseña nueva (mín. 8 caracteres)</label><input id="a-pw" type="password" autocomplete="new-password"></div><div class="row" style="margin-top:10px"><button class="pri" id="a-newpw" type="button">Guardar contraseña</button></div><div id="a-msg"></div>';
+    $('a-newpw').onclick=function(){var pw=$('a-pw').value;if(pw.length<8){$('a-msg').innerHTML='<div class="err">Mínimo 8 caracteres.</div>';return}
+      SB.auth.updateUser({password:pw}).then(function(r){if(r.error){$('a-msg').innerHTML='<div class="err">'+esc(authErr(r.error.message))+'</div>'}else{RECOVERY=false;toast('Contraseña actualizada.');renderAcct()}})};
+    return;
+  }
+  if(USER){
+    b.innerHTML='<h2>👤 Mi cuenta</h2><p>Sesión iniciada como<br><b>'+esc(USER.email||'')+'</b></p><div class="note">Tus favoritos se guardan en tu cuenta y estarán en cualquier dispositivo donde entres.</div>'+
+      '<div class="card" style="margin:12px 0 0"><b>🔔 Notificaciones</b><div class="note">Avisos de averías e incidencias en tus favoritos: se activarán en el siguiente paso.</div></div>'+
+      '<div class="row" style="margin-top:12px"><button type="button" id="a-out">Cerrar sesión</button></div>';
+    $('a-out').onclick=function(){SB.auth.signOut().then(function(){toast('Sesión cerrada.')})};
+    return;
+  }
+  var up=AUTHMODE==='up',rs=AUTHMODE==='reset';
+  b.innerHTML='<h2>👤 Mi cuenta</h2><div class="seg"><button type="button" id="a-m-in" class="'+(!up?'on':'')+'">Entrar</button><button type="button" id="a-m-up" class="'+(up?'on':'')+'">Crear cuenta</button></div>'+
+    '<div class="f"><label for="a-em">Email</label><input id="a-em" type="email" autocomplete="email" inputmode="email" autocapitalize="off"></div>'+
+    (rs?'':'<div class="f" style="margin-top:8px"><label for="a-pw">Contraseña'+(up?' (mín. 8 caracteres)':'')+'</label><input id="a-pw" type="password" autocomplete="'+(up?'new-password':'current-password')+'"></div>')+
+    '<div class="row" style="margin-top:12px"><button class="pri" id="a-go" type="button">'+(rs?'Enviar enlace':(up?'Crear cuenta':'Entrar'))+'</button></div><div id="a-msg"></div>'+
+    (up||rs?'':'<div style="margin-top:10px"><button type="button" class="mini" id="a-forgot">¿Has olvidado la contraseña?</button></div>');
+  $('a-m-in').onclick=function(){AUTHMODE='in';renderAcct()};$('a-m-up').onclick=function(){AUTHMODE='up';renderAcct()};
+  if($('a-forgot'))$('a-forgot').onclick=function(){AUTHMODE='reset';renderAcct()};
+  $('a-go').onclick=function(){
+    var em=$('a-em').value.trim(),pw=$('a-pw')?$('a-pw').value:'',msg=$('a-msg'),btn=$('a-go');
+    if(!em){msg.innerHTML='<div class="err">Escribe tu email.</div>';return}
+    if(!rs&&!pw){msg.innerHTML='<div class="err">Escribe la contraseña.</div>';return}
+    if(up&&pw.length<8){msg.innerHTML='<div class="err">La contraseña debe tener al menos 8 caracteres.</div>';return}
+    btn.disabled=true;msg.innerHTML='';
+    var red=location.origin+location.pathname,pr;
+    if(rs)pr=SB.auth.resetPasswordForEmail(em,{redirectTo:red});
+    else if(up)pr=SB.auth.signUp({email:em,password:pw,options:{emailRedirectTo:red}});
+    else pr=SB.auth.signInWithPassword({email:em,password:pw});
+    pr.then(function(r){
+      btn.disabled=false;
+      if(r.error){msg.innerHTML='<div class="err">'+esc(authErr(r.error.message))+'</div>';return}
+      if(rs){msg.innerHTML='<div class="okm">Te hemos enviado un enlace para cambiar la contraseña. Revisa tu email.</div>';return}
+      if(up){
+        if(r.data&&r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){msg.innerHTML='<div class="err">'+esc(authErr('already registered'))+'</div>';return}
+        if(!r.data.session){msg.innerHTML='<div class="okm">Cuenta creada. Te hemos enviado un email: pulsa el enlace para confirmarla y luego entra aquí.</div>';return}
+      }
+    }).catch(function(e){btn.disabled=false;msg.innerHTML='<div class="err">'+esc(authErr(e&&e.message))+'</div>'});
+  };
+}
+/* favoritos: listado */
+function favIcon(f){return f.kind==='train'?'🚆':(f.kind==='route'?'📍':'🛤️')}
+function favSub(f){
+  var d=daysTxt(f.days);
+  if(f.kind==='train')return 'Tren '+f.train_num+' · '+(f.line||'')+' · '+d;
+  if(f.kind==='route')return (f.origin||'')+(f.dest?' → '+f.dest:'')+(f.line?' · '+f.line:'')+' · '+d;
+  return 'Línea '+f.line+' · '+d;
+}
+function renderFavs(){
+  var b=$('favlist');if(!b)return;
+  if(!SB){b.innerHTML='<p class="note">Las cuentas todavía no están activadas en esta web.</p>';return}
+  if(!USER){b.innerHTML='<p class="note">Entra en tu cuenta para guardar trenes, trayectos y líneas favoritas.</p><button class="pri" type="button" data-t="acct">Entrar o crear cuenta</button>';return}
+  if(FAVERR){b.innerHTML='<div class="err">No se pudieron cargar los favoritos: '+esc(FAVERR)+'</div>';return}
+  if(!FAVS.length){b.innerHTML='<p class="note">Aún no tienes favoritos. Busca un tren o un trayecto y pulsa ⭐ para guardarlo. Puedes elegir en qué días de la semana lo coges.</p><button type="button" data-t="sched">Buscar trenes</button>';return}
+  var arr=FAVS.slice().sort(function(a,b){return (favToday(b)?1:0)-(favToday(a)?1:0)});
+  b.innerHTML=arr.map(function(f){
+    return '<div class="fv'+(favToday(f)?'':' off')+'"><span class="fi">'+favIcon(f)+'</span><div class="ft"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+esc(favSub(f))+'</span></div>'+
+      '<button type="button" data-favopen="'+f.id+'">Ver</button><button type="button" data-favbell="'+f.id+'" aria-label="Avisos">'+(f.notify?'🔔':'🔕')+'</button><button type="button" data-favdel="'+f.id+'" aria-label="Borrar">✕</button></div>';
+  }).join('')+'<div class="note" style="margin-top:8px">Los favoritos de otros días aparecen atenuados.</div>';
+}
+function favById(id){for(var i=0;i<FAVS.length;i++)if(FAVS[i].id===id)return FAVS[i];return null}
+function openFav(f){
+  if(f.kind==='train'){
+    var c=(D.day.byNum[f.train_num]||[]).filter(function(t){return !f.line||t.l===f.line})[0];
+    if(!c){toast('El tren '+f.train_num+' no circula en el día seleccionado.');return}
+    setTab('sched');openTrain(c.n,c.l,null,null);
+  }else if(f.kind==='route'){
+    setTab('sched');$('line').value=f.line||'';$('org').value=f.origin||'';$('dst').value=f.dest||'';
+    $('org').parentNode.classList.toggle('has',!!f.origin);$('dst').parentNode.classList.toggle('has',!!f.dest);
+    if(!$('detail').hidden)closeTrain();
+    updateLists();search();
+  }else{
+    setTab('map');if($('mline'))$('mline').value=f.line;if(typeof drawMap==='function')drawMap();
+  }
+}
+function routeRows(f){
+  var om=matchStations(f.origin||''),dm=matchStations(f.dest||'');
+  if(!om||!om.ids.length)return [];
+  var os=setOf(om.ids),ds=dm&&dm.ids.length?setOf(dm.ids):null,rows=[],s=svc();
+  D.day.list.forEach(function(x){
+    if(f.line&&x.l!==f.line)return;
+    for(var k=0;k<x.p.length-1;k++){
+      if(!os[x.p[k][0]])continue;
+      var j=-1;if(ds){for(var q=k+1;q<x.p.length;q++){if(ds[x.p[q][0]]){j=q;break}}if(j<0)continue}
+      rows.push({x:x,t:x.p[k][2],k:k,j:j});break;
+    }
+  });
+  rows.sort(function(a,b){return a.t-b.t});
+  return rows.filter(function(r){var d=delayAt(r.x,r.k)||0;return r.t+Math.max(d,0)>=s.min-2});
+}
+function favLine(f){
+  if(!D||!D.day||!isToday())return '';
+  if(f.kind==='route'){
+    var r=routeRows(f).slice(0,3);
+    return r.length?r.map(function(q){var d=delayAt(q.x,q.k);return '<span style="white-space:nowrap">'+hhmm(q.t+Math.max(0,Math.round(d||0)))+(d!=null&&d>=1?' <span class="dl">+'+Math.round(d)+'′</span>':'')+'</span>'}).join(' · '):'No quedan trenes hoy';
+  }
+  if(f.kind==='train'){
+    var c=(D.day.byNum[f.train_num]||[]).filter(function(t){return !f.line||t.l===f.line})[0];
+    if(!c)return 'No circula hoy';
+    var ps=livePos(c),d=curDelay(c);
+    if(ps&&ps.state==='cancel')return '<span class="dl">Cancelado</span>';
+    return 'Sale '+hhmm(c.dep+Math.max(0,Math.round(delayAt(c,0)||0)))+(d!=null&&d>=1?' <span class="dl">+'+Math.round(d)+'′</span>':'')+(ps?' · '+esc(ps.st):'');
+  }
+  return '';
+}
+function renderHomeFav(){
+  var b=$('homefav');if(!b)return;
+  if(!SB){b.hidden=true;return}
+  b.hidden=false;
+  if(!USER){b.innerHTML='<h2>⭐ Favoritos</h2><p class="note">Entra para guardar tus trenes y trayectos habituales y recibir avisos.</p><button type="button" data-t="acct">Entrar o crear cuenta</button>';return}
+  var t=FAVS.filter(favToday);
+  if(!FAVS.length){b.innerHTML='<h2>⭐ Favoritos de hoy</h2><p class="note">Aún no tienes favoritos. Guárdalos desde Horarios con el botón ⭐.</p>';return}
+  if(!t.length){b.innerHTML='<h2>⭐ Favoritos de hoy</h2><p class="note">Hoy no tienes ningún favorito programado.</p><button type="button" class="mini" data-t="fav">Ver todos</button>';return}
+  b.innerHTML='<h2>⭐ Favoritos de hoy</h2>'+t.map(function(f){
+    return '<div class="fv" data-favopen="'+f.id+'" style="cursor:pointer"><span class="fi">'+favIcon(f)+'</span><div class="ft"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+favLine(f)+'</span></div></div>';
+  }).join('')+'<button type="button" class="mini" data-t="fav" style="margin-top:8px">Ver todos</button>';
+}
+/* hoja para crear favorito */
+function openSheet(src){
+  if(!SB){toast('Las cuentas aún no están activadas.');return}
+  if(!USER){toast('Entra en tu cuenta para guardar favoritos.');setTab('acct');return}
+  var opts=[],days=[];
+  if(src.train)opts.push({v:'train',t:'Este tren ('+src.train.n+', '+src.train.l+')'});
+  if(src.origin)opts.push({v:'route',t:'Mi trayecto: '+src.origin+(src.dest?' → '+src.dest:'')+(src.line?' ('+src.line+')':'')});
+  if(src.line&&src.train)opts.push({v:'line',t:'Toda la línea '+src.line});
+  var sh=document.createElement('div');sh.id='sheet';
+  sh.innerHTML='<div class="bg"></div><div class="pn"><h2>⭐ Guardar favorito</h2>'+
+    opts.map(function(o,i){return '<label class="opt"><input type="radio" name="fk" value="'+o.v+'"'+(i===0?' checked':'')+'><span>'+esc(o.t)+'</span></label>'}).join('')+
+    '<div class="note" style="margin-top:8px">¿Qué días lo coges? (sin marcar = todos los días)</div><div class="dchips" id="sh-days">'+DL.map(function(l,i){return '<button type="button" data-d="'+(i+1)+'" aria-label="'+DN[i]+'">'+l+'</button>'}).join('')+'</div>'+
+    '<label class="opt" style="margin-top:6px"><input type="checkbox" id="sh-not" checked><span>Avisarme de averías e incidencias</span></label>'+
+    '<div class="f" style="margin-top:6px"><label for="sh-lab">Nombre (opcional)</label><input id="sh-lab" maxlength="40" placeholder="Ej. Trabajo, ida de los miércoles"></div>'+
+    '<div id="sh-err"></div><div class="row" style="margin-top:12px"><button class="pri" id="sh-ok" type="button">Guardar</button><button id="sh-no" type="button">Cancelar</button></div></div>';
+  document.body.appendChild(sh);
+  function close(){sh.remove()}
+  sh.querySelector('.bg').onclick=close;$('sh-no').onclick=close;
+  $('sh-days').onclick=function(e){var b=e.target.closest('button');if(!b)return;b.classList.toggle('on');var d=+b.getAttribute('data-d'),i=days.indexOf(d);if(i<0)days.push(d);else days.splice(i,1)};
+  $('sh-ok').onclick=function(){
+    var k=sh.querySelector('input[name=fk]:checked').value,o={kind:k,days:days.slice().sort(),notify:$('sh-not').checked,label:$('sh-lab').value.trim()||null};
+    if(k==='train'){o.train_num=src.train.n;o.line=src.train.l}
+    else if(k==='route'){o.origin=src.origin;o.dest=src.dest||null;o.line=src.line||null}
+    else{o.line=src.line}
+    $('sh-ok').disabled=true;
+    SB.from('favorites').insert(o).select().then(function(r){
+      if(r.error){$('sh-ok').disabled=false;$('sh-err').innerHTML='<div class="err">No se pudo guardar: '+esc(r.error.message)+'</div>';return}
+      close();toast('Favorito guardado.');loadFavs();
+    });
+  };
+}
+function favSrcRoute(){var F=filtered();
+  var o=F.om&&F.om.names.length===1?F.om.names[0]:F.o,d=F.dm&&F.dm.names.length===1?F.dm.names[0]:F.d;
+  return {origin:o,dest:d||null,line:F.lf||null}}
+function favSrcTrain(){
+  if(!LV.open)return null;var op=LV.open,x=(D.day.byNum[op[0]]||[]).filter(function(t){return t.l===op[1]})[0];if(!x)return null;
+  var k=op[2],j=op[3];
+  var src={train:{n:x.n,l:x.l},line:x.l};
+  if(k!=null&&k>=0){src.origin=sname(x.p[k][0]);if(j!=null&&j>0)src.dest=sname(x.p[j][0])}
+  else{src.origin=sname(x.o);src.dest=sname(x.d)}
+  return src;
+}
+function authInit(){
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('[data-fav],[data-favopen],[data-favbell],[data-favdel]');if(!t)return;
+    if(t.hasAttribute('data-fav')){
+      if(t.getAttribute('data-fav')==='route'){var r=favSrcRoute();if(!r.origin){toast('Elige primero una estación de origen.');return}openSheet(r)}
+      else{var tr=favSrcTrain();if(tr)openSheet(tr)}
+    }else if(t.hasAttribute('data-favopen')){var f=favById(t.getAttribute('data-favopen'));if(f)openFav(f)}
+    else if(t.hasAttribute('data-favbell')){var f2=favById(t.getAttribute('data-favbell'));if(f2)SB.from('favorites').update({notify:!f2.notify}).eq('id',f2.id).then(function(){loadFavs()})}
+    else if(t.hasAttribute('data-favdel')){var f3=favById(t.getAttribute('data-favdel'));if(f3&&confirm('¿Borrar este favorito?'))SB.from('favorites').delete().eq('id',f3.id).then(function(){toast('Favorito borrado.');loadFavs()})}
+  });
+  if(!SB){renderAcct();renderFavs();renderHomeFav();return}
+  SB.auth.onAuthStateChange(function(ev,sess){
+    setTimeout(function(){
+      USER=sess&&sess.user?sess.user:null;
+      if(ev==='PASSWORD_RECOVERY'){RECOVERY=true;setTab('acct')}
+      if(ev==='SIGNED_IN'&&!RECOVERY&&!$('view-acct').hidden)setTab('home');
+      renderAcct();loadFavs();
+    },0);
+  });
+  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;renderAcct();loadFavs()});
+}
+
 /* ---- Eventos ---- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-go]');if(!el)return;
@@ -768,7 +1001,7 @@ Promise.all([fetch('meta.json').then(function(r){return r.json()}),fetch('trips.
   var ls={};D.trips.forEach(function(x){ls[x[1]]=1});
   $('line').innerHTML='<option value="">Todas</option>'+Object.keys(ls).sort(function(a,b){return a.localeCompare(b,'es',{numeric:true})}).map(function(l){return '<option>'+esc(l)+'</option>'}).join('');
   $('sub').textContent='Horarios oficiales de Renfe (datos abiertos, generados el '+D.meta.generated+'). Estado y posición calculados según horario.';
-  buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');startLive();passInit();
+  buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');startLive();passInit();authInit();
   var m=/^#tren-(\d+)$/.exec(location.hash);if(m)openTrain(m[1],'',-1,-1);
 }).catch(function(){$('sub').textContent='No se han podido cargar los horarios.'});
 })();
