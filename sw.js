@@ -1,5 +1,5 @@
 // Service worker: app sin conexión (caché), avisos push y arranque instalable.
-var CACHE='rodalies-v2';
+var CACHE='rodalies-v3';
 var SHELL=['./','index.html','i18n.js','config.js','vendor/supabase.js','leaflet/leaflet.js','leaflet/leaflet.css',
   'leaflet/images/layers.png','leaflet/images/layers-2x.png','leaflet/images/marker-icon.png','leaflet/images/marker-icon-2x.png','leaflet/images/marker-shadow.png',
   'meta.json','trips.json','patterns.json','manifest.webmanifest','cobre-192.png','cobre-512.png','cobre-180.png'];
@@ -24,7 +24,7 @@ self.addEventListener('fetch',function(e){
     var t=setTimeout(function(){
       caches.match(r,{ignoreSearch:true}).then(function(m){if(m&&!done){done=true;resolve(m)}});
     },4000);
-    fetch(r).then(function(res){
+    fetch(r,{cache:'no-cache'}).then(function(res){
       clearTimeout(t);
       if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){c.put(r,cp)})}
       if(!done){done=true;resolve(res)}
