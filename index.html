@@ -123,7 +123,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 19:40 · favoritos por grupos y recientes</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 20:05 · favoritos por grupos en inicio y últimos 5 recientes</p>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
   </section>
@@ -1028,9 +1028,13 @@ function renderHomeFav(){
   var t=FAVS.filter(favToday);
   if(!FAVS.length){b.innerHTML=__('<h2>⭐ Favoritos de hoy</h2><p class="note">Aún no tienes favoritos. Guárdalos desde Horarios con el botón ⭐.</p>');return}
   if(!t.length){b.innerHTML=__('<h2>⭐ Favoritos de hoy</h2><p class="note">Hoy no tienes ningún favorito programado.</p><button type="button" class="mini" data-t="fav">Ver todos</button>');return}
-  b.innerHTML=__('<h2>⭐ Favoritos de hoy</h2>')+t.map(function(f){
-    return '<div class="fv" data-favopen="'+f.id+'" style="cursor:pointer"><span class="fi">'+favIcon(f)+'</span><div class="ft"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+favLine(f)+'</span></div></div>';
-  }).join('')+__('<button type="button" class="mini" data-t="fav" style="margin-top:8px">Ver todos</button>');
+  var hg='';
+  [['route',__('📍 Trayectos')],['train',__('🚆 Trenes')],['line',__('🛤️ Líneas')]].forEach(function(g){
+    var it=t.filter(function(f){return f.kind===g[0]});if(!it.length)return;
+    hg+='<h3 class="fgh">'+g[1]+' <span class="note">('+it.length+')</span></h3>'+it.map(function(f){
+      return '<div class="fv" data-favopen="'+f.id+'" style="cursor:pointer"><span class="fi">'+favIcon(f)+'</span><div class="ft"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+favLine(f)+'</span></div></div>'}).join('');
+  });
+  b.innerHTML=__('<h2>⭐ Favoritos de hoy</h2>')+hg+__('<button type="button" class="mini" data-t="fav" style="margin-top:8px">Ver todos</button>');
 }
 /* hoja para crear favorito */
 function openSheet(src){
@@ -1170,7 +1174,7 @@ function openRefund(){
 var RECENT=[],RECSEEN={};
 function loadRecent(){
   if(!SB||!USER){RECENT=[];renderRecent();return Promise.resolve()}
-  return SB.from('recent_trains').select('*').order('seen_at',{ascending:false}).limit(30).then(function(r){
+  return SB.from('recent_trains').select('*').order('seen_at',{ascending:false}).limit(5).then(function(r){
     RECENT=r.error?[]:(r.data||[]);renderRecent();
   });
 }
@@ -1185,8 +1189,8 @@ function recordRecent(x,k,j){
   SB.from('recent_trains').upsert(row,{onConflict:'user_id,service_date,train_num,line'}).then(function(r){
     if(r.error)return;
     var ex=RECENT.filter(function(q){return !(q.service_date===row.service_date&&q.train_num===row.train_num&&q.line===row.line)});
-    RECENT=[row].concat(ex).slice(0,30);renderRecent();
-    if(!prev&&ex.length>=29)SB.from('recent_trains').select('id').order('seen_at',{ascending:false}).range(30,200).then(function(q){
+    RECENT=[row].concat(ex).slice(0,5);renderRecent();
+    if(!prev&&ex.length>=4)SB.from('recent_trains').select('id').order('seen_at',{ascending:false}).range(5,200).then(function(q){
       if(q.data&&q.data.length)SB.from('recent_trains').delete().in('id',q.data.map(function(z){return z.id})).then(function(){})});
   });
 }
