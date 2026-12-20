@@ -1,5 +1,5 @@
 // Service worker: app sin conexión (caché), avisos push y arranque instalable.
-var CACHE='rodalies-v3';
+var CACHE='rodalies-v4';
 var SHELL=['./','index.html','i18n.js','config.js','vendor/supabase.js','leaflet/leaflet.js','leaflet/leaflet.css',
   'leaflet/images/layers.png','leaflet/images/layers-2x.png','leaflet/images/marker-icon.png','leaflet/images/marker-icon-2x.png','leaflet/images/marker-shadow.png',
   'meta.json','trips.json','patterns.json','manifest.webmanifest','cobre-192.png','cobre-512.png','cobre-180.png'];
@@ -49,7 +49,7 @@ self.addEventListener('notificationclick',function(e){
   e.notification.close();
   var url=(e.notification.data&&e.notification.data.url)||'./';
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(l){
-    for(var i=0;i<l.length;i++){if('focus' in l[i])return l[i].focus()}
+    for(var i=0;i<l.length;i++){if('focus' in l[i]){var c=l[i];return c.focus().then(function(cc){(cc||c).postMessage({go:url.indexOf('#')>=0?url.slice(url.indexOf('#')):''});return cc})}}
     return self.clients.openWindow(url);
   }));
 });

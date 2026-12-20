@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
         try {
           await webpush.sendNotification(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            JSON.stringify({ title: m.title, body: m.body, tag: m.tag || m.key, url: "/Rodalies/" }),
+            JSON.stringify({ title: m.title, body: m.body, tag: m.tag || m.key, url: m.url || "/Rodalies/" }),
             { TTL: 900, urgency: "high" },
           );
           sent++;
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
   const { data: prefRows } = await sb.from("notif_prefs").select("*");
   const PR: A = {};
   (prefRows || []).forEach((r: A) => (PR[r.user_id] = r));
-  const pf = (uid: string) => ({ delays: true, cancels: true, incidents: true, delay_min: 10, ...(PR[uid] || {}) });
+  const pf = (uid: string) => ({ delays: true, cancels: true, incidents: true, claims: true, qh_on: false, qh_from: 420, qh_to: 1320, qh_days: [1, 2, 3, 4, 5, 6, 7], delay_min: 10, ...(PR[uid] || {}) });
 
   const { meta, trips, pats } = await statics();
   const sv: A = {};
@@ -241,6 +241,42 @@ Deno.serve(async (req) => {
       if (nd) push(f.user_id, { key: `${f.id}|${date}|L|${Math.floor(now / 1800e3)}`, title: `⏱ ${f.line}: retrasos`, body: `${nd} tren${nd > 1 ? "es" : ""} con retraso de ${md}+ min (hasta ${mx} min)` });
     }
   }
+  // "Ya puedes reclamar": trenes tuyos que llegan con 15 min o más (plazo de 24 h para Devolució Xpress)
+  for (const f of todayFavs) {
+    if (!pf(f.user_id).claims) continue;
+    const cands: A[] = [];
+    if (f.kind === "train") {
+      for (const x of (byNum[f.train_num] || []).filter((q: A) => !f.line || q.l === f.line)) cands.push({ x, j: x.p.length - 1 });
+    } else if (f.kind === "route" && f.dest) {
+      const os = new Set(byName[norm(f.origin)] || []), ds = new Set(byName[norm(f.dest)] || []);
+      for (const x of list) {
+        if (f.line && x.l !== f.line) continue;
+        for (let k = 0; k < x.p.length - 1; k++) {
+          if (!os.has(x.p[k][0])) continue;
+          let j = -1;
+          for (let q = k + 1; q < x.p.length; q++) if (ds.has(x.p[q][0])) { j = q; break; }
+          if (j >= 0) cands.push({ x, j });
+          break;
+        }
+      }
+    }
+    let n = 0;
+    for (const { x, j } of cands) {
+      const st = stat(x);
+      if (st.cancel) continue;
+      const d = Math.round(delayAt(x, j) ?? st.d);
+      if (d < 15) continue;
+      const real = x.p[j][1] + d;
+      if (nowMin < real - 3 || nowMin > real + 240) continue;
+      if (f.kind === "route" && n++ >= 1) break;
+      push(f.user_id, {
+        key: `${f.user_id}|R|${date}|${x.l}|${x.n}`,
+        title: "💶 Ya puedes reclamar",
+        body: `Tren ${x.n} (${x.l}) llegó a ${sname(x.p[j][0])} con ${d} min de retraso. Tienes 24 h (hasta las ${hh(real)} de mañana) para pedir la devolución.`,
+        url: `/Rodalies/#reclamar-${x.n}-${x.l}`,
+      });
+    }
+  }
   // Incidencias de las líneas que usa cada usuario
   for (const uid of Object.keys(linesOf)) {
     if (!pf(uid).incidents) continue;
@@ -251,12 +287,31 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Vigilancia del feed de Renfe: si deja de responder, se registra y se avisa a los administradores (máx. 1 vez/hora)
+  if (!ntu && !errs.length) errs.push("trip_updates sin datos");
+  if (errs.length && !dry) {
+    await sb.from("feed_log").insert({ err: errs.join(" | ").slice(0, 300) });
+    const { data: rec } = await sb.from("feed_log").select("id").eq("alerted", true).gt("ts", new Date(now - 3600e3).toISOString()).limit(1);
+    if (!rec || !rec.length) {
+      const { data: adm } = await sb.from("app_admins").select("user_id");
+      for (const a of adm || []) await sendTo(a.user_id, [{ title: "🛠️ Feed de Renfe con problemas", body: errs.join(" | ").slice(0, 160), key: "feed" + now, url: "/Rodalies/" }]);
+      await sb.from("feed_log").update({ alerted: true }).eq("alerted", false).gt("ts", new Date(now - 60e3).toISOString());
+    }
+  }
+  if (!dry) await sb.from("feed_log").delete().lt("ts", new Date(now - 14 * 864e5).toISOString());
+
   let sent = 0, total = 0;
   for (const uid of Object.keys(byUser)) {
     const keys = [...new Set(byUser[uid].map((m: A) => m.key))] as string[];
     const { data: ex } = await sb.from("notif_log").select("key").eq("user_id", uid).in("key", keys);
     const done = new Set((ex || []).map((r: A) => r.key));
     const seen = new Set<string>();
+    const P = pf(uid);
+    if (P.qh_on) {
+      const f0 = +P.qh_from, t0 = +P.qh_to;
+      const inT = f0 <= t0 ? nowMin >= f0 && nowMin < t0 : nowMin >= f0 || nowMin < t0;
+      if (!(P.qh_days || []).includes(dow) || !inT) continue;
+    }
     const fresh = byUser[uid].filter((m: A) => !done.has(m.key) && !seen.has(m.key) && seen.add(m.key));
     total += fresh.length;
     if (!fresh.length || dry) continue;
