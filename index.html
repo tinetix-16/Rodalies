@@ -31,6 +31,10 @@ main{max-width:760px;margin:0 auto;padding:0 12px 40px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .f{display:flex;flex-direction:column;gap:3px;flex:1;min-width:140px}
 .f label{font-size:.75rem;color:var(--mut);font-weight:600}
+[hidden]{display:none!important}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-height:46px;height:46px;line-height:1.2;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}
+input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
 input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;min-width:0;width:100%}
 button{cursor:pointer;width:auto}button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
 .note{font-size:.82rem;color:var(--mut)}
@@ -115,11 +119,10 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
     <div class="card" id="p-card"><h2>Mi abono</h2>
       <div class="f"><label for="p-type">Tipo</label><select id="p-type"><option value="none">Sin abono</option><option value="mensual">Mensual (30 días)</option><option value="trimestral">Trimestral (90 días)</option></select></div>
       <div class="f" id="p-name-f" style="margin-top:8px"><label for="p-name">Nombre</label><input id="p-name" maxlength="30"></div>
-      <div class="f" id="p-days-f" style="margin-top:8px"><label for="p-days">Duración (días)</label><input id="p-days" type="number" min="1" max="400" inputmode="numeric"></div>
+      <div class="f" id="p-days-f" style="margin-top:8px" hidden><label for="p-days">Duración (días)</label><input id="p-days" type="number" min="1" max="400" inputmode="numeric"></div>
       <div class="f" id="p-start-f" style="margin-top:8px"><label for="p-start">Activo desde</label><input id="p-start" type="date"></div>
       <div class="f" id="p-unl-f" hidden><input type="checkbox" id="p-unl" checked></div>
-      <div class="f" id="p-trips-f" style="margin-top:8px"><label for="p-trips">Viajes del bono</label><input id="p-trips" type="number" min="1" max="200" inputmode="numeric"></div>
-      <div class="f" id="p-used-f" style="margin-top:8px"><label for="p-used">Viajes ya usados</label><input id="p-used" type="number" min="0" max="200" inputmode="numeric"></div>
+      <div hidden><input id="p-trips"><input id="p-used"></div>
       <div class="row" style="margin-top:12px"><button class="pri" id="p-save" type="button">Guardar</button></div>
       <div class="note" id="p-info" style="margin-top:8px"></div>
     </div>
@@ -134,7 +137,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 03:50 · solo mensual y trimestral</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 04:05 · control de fecha</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -1016,7 +1019,7 @@ function renderPass(){
 function passFormVis(){
   var t=$('p-type').value;
   $('p-name-f').hidden=t==='none';$('p-days-f').hidden=!(t==='custom');$('p-start-f').hidden=!(t==='mensual'||t==='trimestral'||t==='custom');
-  $('p-trips-f').hidden=true;$('p-used-f').hidden=true;$('p-save').textContent=t==='none'?__('Quitar abono'):__('Guardar');
+  $('p-save').textContent=t==='none'?__('Quitar abono'):__('Guardar');
 }
 function fillPassForm(){
   if(document.activeElement&&/^p-/.test(document.activeElement.id||''))return;
