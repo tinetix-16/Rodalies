@@ -17,9 +17,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="leaflet/leaflet.js"></script>
-<script src="config.js?v=20261220b"></script>
+<script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=7"></script>
+<script src="i18n.js?v=8"></script>
 </head>
 <body>
 <style>
@@ -95,6 +95,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 
 <main>
   <nav class="tabs"><button id="t-home" class="on" type="button">Inicio</button><button id="t-sched" type="button">Horarios</button><button id="t-map" type="button">Mapa</button></nav>
+  <div class="card" id="banner" hidden></div>
   <section id="view-home">
     <div class="card hero" id="passcard"></div>
     <div class="qa"><button class="pri" type="button" data-t="sched">🚆 Buscar trenes</button><button type="button" data-t="map">🗺️ Ver mapa</button></div>
@@ -123,7 +124,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 21:05 · diagnóstico solo para administrador</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 21:30 · avisos push y panel de administrador</p>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
   </section>
@@ -377,7 +378,7 @@ function renderTrain(x,k,j){
    (x.prev?__('<div class="est">Anterior (estimado): ')+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?__(' (retraso ')+Math.round(curDelay(x.prev.t))+' min)':'')+__('; este tren sale ')+x.prev.gap+__(' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>'):'')+
    (isAdmin()?__('<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">')+esc(diagStr())+'</pre></details>':'')+
    __('<div class="est">Se actualiza solo cada 10 s · última vez a las ')+clock(Date.now()/1000,true)+(LV.ok?__(' (feed de las ')+clock(LV.ts/1000,true)+')':'')+__('. <button type="button" id="refnow">Actualizar ya</button></div>')+
-    __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button><button type="button" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button></div>')+
+    __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button>')+(flag('refund')?__('<button type="button" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button>'):'')+'</div>'+
    __('<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>')+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+__('" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>');
 }
@@ -879,9 +880,10 @@ function renderAcct(){
   }
   if(USER){
     b.innerHTML=__('<h2>👤 Mi cuenta</h2><p>Sesión iniciada como<br><b>')+esc(USER.email||'')+__('</b></p><div class="note">Tus favoritos se guardan en tu cuenta y estarán en cualquier dispositivo donde entres.</div>')+
-      __('<div class="card" style="margin:12px 0 0"><b>🔔 Notificaciones</b><div class="note">Avisos de averías e incidencias en tus favoritos: se activarán en el siguiente paso.</div></div>')+
+      pushCard()+
       __('<div class="row" style="margin-top:12px"><button type="button" id="a-chpw">🔑 Cambiar contraseña</button><button type="button" id="a-out">Cerrar sesión</button></div>');
     $('a-chpw').onclick=function(){RECOVERY=true;renderAcct()};
+    pushRender();
     $('a-out').onclick=function(){SB.auth.signOut().then(function(){toast(__('Sesión cerrada.'))})};
     return;
   }
@@ -928,8 +930,8 @@ function renderFavs(){
   if(!SB){b.innerHTML=__('<p class="note">Las cuentas todavía no están activadas en esta web.</p>');return}
   if(!USER){b.innerHTML=__('<p class="note">Entra en tu cuenta para guardar trenes, trayectos y líneas favoritas.</p><button class="pri" type="button" data-t="acct">Entrar o crear cuenta</button>');return}
   if(FAVERR){b.innerHTML=__('<div class="err">No se pudieron cargar los favoritos: ')+esc(FAVERR)+'</div>';return}
-  var addBtn='<div class="row" style="margin:0 0 8px"><button class="pri" type="button" id="fav-addroute">'+__('➕ Añadir trayecto')+'</button></div>';
-  if(!FAVS.length){b.innerHTML=addBtn+__('<p class="note">Aún no tienes favoritos. Busca un tren o un trayecto y pulsa ⭐ para guardarlo. Puedes elegir en qué días de la semana lo coges.</p><button type="button" data-t="sched">Buscar trenes</button><div id="favrecent"></div>');$('fav-addroute').onclick=openRouteFav;renderRecent();return}
+  var addBtn=flag('routefav')?'<div class="row" style="margin:0 0 8px"><button class="pri" type="button" id="fav-addroute">'+__('➕ Añadir trayecto')+'</button></div>':'';
+  if(!FAVS.length){b.innerHTML=addBtn+__('<p class="note">Aún no tienes favoritos. Busca un tren o un trayecto y pulsa ⭐ para guardarlo. Puedes elegir en qué días de la semana lo coges.</p><button type="button" data-t="sched">Buscar trenes</button><div id="favrecent"></div>');if($('fav-addroute'))$('fav-addroute').onclick=openRouteFav;renderRecent();return}
   var arr=FAVS.slice().sort(function(a,b){return (favToday(b)?1:0)-(favToday(a)?1:0)});
   function row(f){
     return '<div class="fv'+(favToday(f)?'':' off')+'"><span class="fi">'+favIcon(f)+'</span><div class="ft" data-favopen="'+f.id+'" style="cursor:pointer"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+esc(subOf(f))+'</span></div>'+
@@ -941,7 +943,7 @@ function renderFavs(){
   });
   b.innerHTML=addBtn+'<div class="note" style="margin:0 0 4px">'+__('Toca un trayecto para ver los próximos trenes.')+'</div>'+html+__('<div class="note" style="margin-top:8px">Los favoritos de otros días aparecen atenuados.</div>')+'<div id="favrecent"></div>';
   renderRecent();
-  $('fav-addroute').onclick=openRouteFav;
+  if($('fav-addroute'))$('fav-addroute').onclick=openRouteFav;
 }
 function openRouteFav(){
   if(!SB||!USER){toast(__('Entra en tu cuenta para guardar favoritos.'));setTab('acct');return}
@@ -1087,6 +1089,97 @@ function favSrcTrain(){
   else{src.origin=sname(x.o);src.dest=sname(x.d)}
   return src;
 }
+
+/* ---- Interruptores del administrador ---- */
+var FLAGS={};
+function flag(n){var f=FLAGS[n];return f?f.enabled!==false:true}
+function loadFlags(){
+  if(!SB)return;
+  SB.from('app_flags').select('*').then(function(r){
+    if(r.error||!r.data)return;
+    FLAGS={};r.data.forEach(function(x){FLAGS[x.name]={enabled:x.enabled,text:x.text_value||''}});
+    applyFlags();
+  });
+}
+function applyFlags(){
+  var b=$('banner'),f=FLAGS.banner;
+  if(b){if(f&&f.enabled&&f.text){b.hidden=false;b.innerHTML='<b>📣</b> '+esc(f.text)}else{b.hidden=true;b.innerHTML=''}}
+  rerenderAll();
+}
+function setFlag(name,on,text){
+  var row={name:name,enabled:on,updated_at:new Date().toISOString()};if(text!=null)row.text_value=text;
+  return SB.from('app_flags').upsert(row,{onConflict:'name'}).then(function(r){
+    if(r.error){toast('No se pudo guardar: '+r.error.message);return}
+    FLAGS[name]={enabled:on,text:text!=null?text:(FLAGS[name]&&FLAGS[name].text)||''};applyFlags();renderSettings();toast('Guardado.');
+  });
+}
+function adminPanel(){
+  if(!isAdmin())return '';
+  var L=[['push','🔔 Notificaciones push (avisos de retraso e incidencias)'],['recents','🕘 Recientes'],['refund','🧾 Asistente Devolució Xpress'],['routefav','➕ Añadir trayectos favoritos']];
+  return '<div class="card" style="margin:14px 0 0"><b>🛠️ Administrador</b><div class="note">Estos interruptores afectan a todos los usuarios.</div>'+
+    L.map(function(x){return '<label class="opt"><input type="checkbox" data-flag="'+x[0]+'"'+(flag(x[0])?' checked':'')+'><span>'+x[1]+'</span></label>'}).join('')+
+    '<div class="f" style="margin-top:10px"><label for="adm-bt">📣 Aviso para todos (banner en Inicio)</label><input id="adm-bt" maxlength="200" value="'+esc((FLAGS.banner&&FLAGS.banner.text)||'')+'" placeholder="Ej. Obras en la R2 este fin de semana"></div>'+
+    '<div class="row" style="margin-top:8px"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div></div>';
+}
+function adminBind(){
+  document.querySelectorAll('[data-flag]').forEach(function(c){c.onchange=function(){setFlag(c.getAttribute('data-flag'),c.checked)}});
+  var on=$('adm-bon'),off=$('adm-boff');
+  if(on)on.onclick=function(){var t=($('adm-bt').value||'').trim();if(!t){toast('Escribe el aviso.');return}setFlag('banner',true,t)};
+  if(off)off.onclick=function(){setFlag('banner',false)};
+}
+
+/* ---- Avisos push en este dispositivo ---- */
+function b64u(s){var p='='.repeat((4-s.length%4)%4),b=(s+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function pushCard(){
+  if(!flag('push'))return '';
+  return '<div class="card" style="margin:12px 0 0"><b>'+__('🔔 Notificaciones')+'</b><div class="note" id="push-st"></div><div class="row" style="margin-top:8px" id="push-btns"></div></div>';
+}
+function pushRender(){
+  var st=$('push-st'),bt=$('push-btns');if(!st||!bt)return;
+  var isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  if(!pushSupported()){
+    st.textContent=isIOS&&!standalone?__('En iPhone, para recibir avisos instala la web: pulsa Compartir y «Añadir a pantalla de inicio», y ábrela desde ese icono.'):__('Este navegador no admite avisos push.');
+    bt.innerHTML='';return;
+  }
+  if(!CFG.vapidPublicKey){st.textContent=__('Los avisos aún no están configurados.');bt.innerHTML='';return}
+  if(Notification.permission==='denied'){st.textContent=__('Has bloqueado las notificaciones para esta web. Actívalas en los ajustes del dispositivo.');bt.innerHTML='';return}
+  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
+    if(sub){
+      st.textContent=__('Avisos activados en este dispositivo: te avisaremos de retrasos de 10 min o más, cancelaciones e incidencias en tus favoritos con 🔔.');
+      bt.innerHTML='<button type="button" id="push-test">'+__('Probar aviso')+'</button><button type="button" id="push-off">'+__('Desactivar')+'</button>';
+      $('push-off').onclick=pushOff;$('push-test').onclick=pushTest;
+    }else{
+      st.textContent=__('Recibe un aviso en este dispositivo cuando uno de tus favoritos tenga un retraso de 10 min o más, se cancele o haya una incidencia.');
+      bt.innerHTML='<button type="button" class="pri" id="push-on">'+__('Activar avisos')+'</button>';
+      $('push-on').onclick=pushOn;
+    }
+  }).catch(function(){st.textContent=__('No se pudo comprobar el estado de los avisos.')});
+}
+function pushOn(){
+  if(!USER){toast(__('Entra en tu cuenta para guardar favoritos.'));return}
+  Notification.requestPermission().then(function(perm){
+    if(perm!=='granted'){pushRender();return}
+    return navigator.serviceWorker.ready.then(function(reg){
+      return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapidPublicKey)});
+    }).then(function(sub){
+      var j=sub.toJSON();
+      return SB.from('push_subscriptions').upsert({user_id:USER.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:(navigator.userAgent||'').slice(0,120)},{onConflict:'endpoint'}).then(function(r){
+        if(r.error){sub.unsubscribe();toast(__('No se pudo guardar:')+' '+r.error.message)}else toast(__('Avisos activados.'));
+        pushRender();
+      });
+    });
+  }).catch(function(e){toast(__('No se pudo guardar:')+' '+(e&&e.message||e));pushRender()});
+}
+function pushOff(){
+  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
+    if(!sub)return;var ep=sub.endpoint;
+    return sub.unsubscribe().then(function(){return SB.from('push_subscriptions').delete().eq('endpoint',ep)});
+  }).then(function(){toast(__('Avisos desactivados.'));pushRender()});
+}
+function pushTest(){
+  navigator.serviceWorker.ready.then(function(reg){return reg.showNotification('🚆 Rodalies',{body:__('Aviso de prueba: las notificaciones funcionan.'),icon:'icon-192.png'})}).catch(function(){toast(__('No se pudo mostrar el aviso.'))});
+}
 function authInit(){
   document.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('[data-fav],[data-favopen],[data-favbell],[data-favdel]');if(!t)return;
@@ -1099,6 +1192,7 @@ function authInit(){
   });
   document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-refund]'))openRefund();var rc=e.target.closest&&e.target.closest('[data-recent]');if(rc)openRecent(rc.getAttribute('data-recent'))});
   if(!SB){AUTHREADY=true;renderAcct();renderFavs();renderHomeFav();renderPass();return}
+  loadFlags();
   SB.auth.onAuthStateChange(function(ev,sess){
     setTimeout(function(){
       USER=sess&&sess.user?sess.user:null;applyAdmin();
@@ -1181,7 +1275,7 @@ function loadRecent(){
   });
 }
 function recordRecent(x,k,j){
-  if(!SB||!USER||!D.day)return;
+  if(!SB||!USER||!D.day||!flag('recents'))return;
   var o=(k!=null&&k>=0)?k:0,d=(j!=null&&j>0)?j:x.p.length-1,key=D.day.date+'|'+x.n+'|'+x.l,now=Date.now();
   var del=delayAt(x,d);del=(del==null)?null:Math.round(del);
   var prev=RECSEEN[key];
@@ -1203,6 +1297,7 @@ function recRow(r){
 }
 function renderRecent(){
   var b=$('homerecent');
+  if(!flag('recents')){if(b)b.hidden=true;var f0=$('favrecent');if(f0)f0.innerHTML='';return}
   if(b){
     if(!SB){b.hidden=true}
     else{
@@ -1260,7 +1355,8 @@ function renderSettings(){
   b.innerHTML=__('<div class="note">Elige el idioma de la aplicación.</div><div class="dchips" style="margin:10px 0">')+
     Object.keys(LANGS).map(function(k){return '<button type="button" data-lang="'+k+'" class="'+(k===LANG?'on':'')+'" style="width:auto;border-radius:12px;padding:10px 16px">'+LANGS[k]+'</button>'}).join('')+
     '</div><div class="note">'+(USER?__('Se guarda en tu cuenta y se aplicará cada vez que entres.'):__('Entra en tu cuenta para guardar el idioma y que se aplique en todos tus dispositivos.'))+'</div>'+
-    (USER?'':__('<button type="button" class="mini" data-t="acct" style="margin-top:8px">Entrar o crear cuenta</button>'));
+    (USER?'':__('<button type="button" class="mini" data-t="acct" style="margin-top:8px">Entrar o crear cuenta</button>'))+adminPanel();
+  adminBind();
 }
 
 /* ---- Eventos ---- */
