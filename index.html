@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=15"></script>
+<script src="i18n.js?v=17"></script>
 </head>
 <body>
 <style>
@@ -117,6 +117,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
       <div class="f" id="p-name-f" style="margin-top:8px"><label for="p-name">Nombre</label><input id="p-name" maxlength="30"></div>
       <div class="f" id="p-days-f" style="margin-top:8px"><label for="p-days">Duración (días)</label><input id="p-days" type="number" min="1" max="400" inputmode="numeric"></div>
       <div class="f" id="p-start-f" style="margin-top:8px"><label for="p-start">Activo desde</label><input id="p-start" type="date"></div>
+      <div class="f" id="p-unl-f" style="margin-top:8px"><label class="opt"><input type="checkbox" id="p-unl"><span>♾️ Viajes ilimitados</span></label></div>
       <div class="f" id="p-trips-f" style="margin-top:8px"><label for="p-trips">Viajes del bono</label><input id="p-trips" type="number" min="1" max="200" inputmode="numeric"></div>
       <div class="f" id="p-used-f" style="margin-top:8px"><label for="p-used">Viajes ya usados</label><input id="p-used" type="number" min="0" max="200" inputmode="numeric"></div>
       <div class="row" style="margin-top:12px"><button class="pri" id="p-save" type="button">Guardar</button></div>
@@ -133,7 +134,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 03:00 · trasbordos, franjas, reclamar, obras</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 03:20 · bono ilimitado</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -952,6 +953,7 @@ function passInfo(){
   if(!SB||!USER)return {kind:'locked'};
   var p=PASS;if(!p||!p.type||p.type==='none')return {kind:'none'};
   var t=todayS();
+  if(p.type==='viajes'&&+p.trips===-1)return {kind:'unl',name:__(p.name||__('Bono'))};
   if(p.type==='viajes'){var tot=+p.trips||10,left=Math.max(0,tot-(+p.used||0));return {kind:'trips',name:__(p.name||__('Bono')),left:left,total:tot,expired:left<=0}}
   var days=+p.days||30,start=p.start||t,el=ddiff(start,t),left=days-el;
   return {kind:'days',name:__(p.name||__('Abono')),days:days,start:start,end:addDays(start,days-1),left:Math.max(0,left),el:el,expired:left<=0,future:el<0};
@@ -978,6 +980,7 @@ function renderPass(){
   if(i.kind==='loading'){txt='🎫 …';cls=''}
   else if(i.kind==='locked'){txt=__('🔒 Abono: inicia sesión');cls=''}
   else if(i.kind==='none'){txt=__('🎫 Añadir abono');cls=''}
+  else if(i.kind==='unl'){txt='🎫 '+i.name+' · ♾️';cls='ok'}
   else if(i.kind==='trips'){txt='🎫 '+i.name+' · '+(i.left?T('quedan {n}',{n:i.left}):__('agotado'));cls=i.left===0?'bad':(i.left<=2?'warn':'ok')}
   else if(i.future){txt='🎫 '+i.name+' '+__('· desde')+' '+fdate(i.start);cls='warn'}
   else if(i.expired){txt='🎫 '+i.name+' '+__('· caducado');cls='bad'}
@@ -989,6 +992,8 @@ function renderPass(){
     h=__('<h2>🔒 Mi abono</h2><p class="note">Tu abono se guarda en tu cuenta. Inicia sesión para verlo y configurarlo.</p><button class="pri" type="button" data-t="acct">Entrar o crear cuenta</button>');
   }else if(i.kind==='none'){
     h=__('<h2>🎫 Mi abono</h2><p class="note">Aún no has configurado ningún abono. Añade el tuyo para ver siempre cuánto te queda.</p><button class="pri" type="button" data-t="pass">Configurar abono</button>');
+  }else if(i.kind==='unl'){
+    h='<h2>🎫 '+esc(i.name)+'</h2><div class="bigk ok">'+__('♾️ Viajes ilimitados')+'</div>';
   }else if(i.kind==='trips'){
     h='<h2>🎫 '+esc(i.name)+'</h2><div class="bigk '+cls+'">'+(i.left?T(i.left===1?__('{n} viaje'):__('{n} viajes'),{n:i.left}):__('Agotado'))+'</div><div class="bar"><i class="'+cls+'" style="width:'+Math.round(100*i.left/i.total)+'%"></i></div><div class="note">'+T('Has usado {a} de {b}.',{a:i.total-i.left,b:i.total})+'</div>'+
        (i.left?__('<div class="row" style="margin-top:10px"><button class="pri" type="button" id="usetrip">Usar 1 viaje</button><button type="button" id="undotrip">Deshacer</button></div>'):'<div id="slider1"></div>');
@@ -1003,20 +1008,20 @@ function renderPass(){
   card.innerHTML=h;
   if($('slider1'))makeSlider($('slider1'),i.kind==='trips'?__('Desliza: nuevo bono'):__('Desliza para renovar hoy'),renewPass);
   if($('usetrip')){$('usetrip').onclick=function(){PASS.used=Math.min(+PASS.trips||10,(+PASS.used||0)+1);savePass();renderPass()};$('undotrip').onclick=function(){PASS.used=Math.max(0,(+PASS.used||0)-1);savePass();renderPass()}}
-  if(i.kind!=='locked'&&i.kind!=='loading'&&i.kind!=='none')makeSlider($('slider2'),i.kind==='trips'?__('Desliza: nuevo bono'):__('Desliza para renovar hoy'),renewPass);
+  if(i.kind!=='locked'&&i.kind!=='loading'&&i.kind!=='none'&&i.kind!=='unl')makeSlider($('slider2'),i.kind==='trips'?__('Desliza: nuevo bono'):__('Desliza para renovar hoy'),renewPass);
   var lk=i.kind==='locked'||i.kind==='loading';
-  $('p-renew').hidden=i.kind==='none'||lk;$('p-card').hidden=lk;$('p-lock').hidden=!lk;
+  $('p-renew').hidden=i.kind==='none'||i.kind==='unl'||lk;$('p-card').hidden=lk;$('p-lock').hidden=!lk;
   if(!lk)fillPassForm();
 }
 function passFormVis(){
   var t=$('p-type').value;
   $('p-name-f').hidden=t==='none';$('p-days-f').hidden=!(t==='custom');$('p-start-f').hidden=!(t==='mensual'||t==='trimestral'||t==='custom');
-  $('p-trips-f').hidden=t!=='viajes';$('p-used-f').hidden=t!=='viajes';$('p-save').textContent=t==='none'?__('Quitar abono'):__('Guardar');
+  var un=$('p-unl').checked;$('p-unl-f').hidden=t!=='viajes';$('p-trips-f').hidden=t!=='viajes'||un;$('p-used-f').hidden=t!=='viajes'||un;$('p-save').textContent=t==='none'?__('Quitar abono'):__('Guardar');
 }
 function fillPassForm(){
   if(document.activeElement&&/^p-/.test(document.activeElement.id||''))return;
   var p=PASS.type?PASS:{type:'none'};
-  $('p-type').value=p.type||'none';$('p-name').value=__(p.name||'');$('p-days').value=p.days||30;$('p-start').value=p.start||todayS();$('p-trips').value=p.trips||10;$('p-used').value=p.used||0;
+  $('p-type').value=p.type||'none';$('p-name').value=__(p.name||'');$('p-days').value=p.days||30;$('p-start').value=p.start||todayS();$('p-trips').value=p.trips>0?p.trips:10;$('p-unl').checked=+p.trips===-1;$('p-used').value=p.used||0;
   passFormVis();
   var i=passInfo();$('p-info').textContent=i.kind==='days'?T('Con la configuración actual: caduca el {d}.',{d:fdate(i.end)}):'';
 }
@@ -1030,6 +1035,7 @@ function passInit(){
   $('t-home').onclick=function(){setTab('home')};
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-lang]');if(b)setLang(b.getAttribute('data-lang'),true)});
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-t]');if(b){setTab(b.getAttribute('data-t'))}});
+  $('p-unl').onchange=passFormVis;
   $('p-type').onchange=function(){
     var t=$('p-type').value,pr=PRE[t];
     if(pr){$('p-name').value=__(pr.name);if(pr.days)$('p-days').value=pr.days;if(pr.trips)$('p-trips').value=pr.trips}
@@ -1039,7 +1045,8 @@ function passInit(){
     var t=$('p-type').value;
     if(t==='none'){PASS={type:'none'};savePass();renderPass();toast(__('Abono eliminado.'));return}
     var pr=PRE[t],nm=($('p-name').value||'').trim();if(!nm||nm===__(pr.name))nm=pr.name;var o={type:t,name:nm.slice(0,30)};
-    if(t==='viajes'){o.trips=Math.max(1,+$('p-trips').value||10);o.used=Math.max(0,Math.min(o.trips,+$('p-used').value||0))}
+    if(t==='viajes'&&$('p-unl').checked){o.trips=-1;o.used=0;if(nm===pr.name)o.name='Bono ilimitado'}
+    else if(t==='viajes'){o.trips=Math.max(1,+$('p-trips').value||10);o.used=Math.max(0,Math.min(o.trips,+$('p-used').value||0))}
     else{o.days=t==='mensual'?30:(t==='trimestral'?90:Math.max(1,Math.min(400,+$('p-days').value||30)));o.start=$('p-start').value||todayS()}
     PASS=o;savePass();document.activeElement&&document.activeElement.blur();renderPass();toast(__('Abono guardado.'));setTab('home');
   };
