@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=8"></script>
+<script src="i18n.js?v=9"></script>
 </head>
 <body>
 <style>
@@ -64,6 +64,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .tabs button.on{background:var(--tx);color:var(--bg)}
 .mini{padding:6px 10px;font-size:.82rem;border-radius:99px}
 .fv{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd)}.fv:last-child{border-bottom:0}
+.cd{display:inline-block;background:rgba(217,72,15,.13);color:var(--ac);font-weight:700;border-radius:999px;padding:2px 10px;font-size:.78rem;white-space:nowrap}
 .fgh{margin:14px 0 2px;font-size:.95rem;padding-bottom:4px;border-bottom:2px solid var(--ac)}.fgh .note{font-weight:500}
 .fv .fi{font-size:1.4rem}.fv .ft{flex:1;min-width:0}.fv .ft b{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .fv button{padding:6px 10px;font-size:.85rem}.fv.off{opacity:.55}
@@ -124,7 +125,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 21:30 · avisos push y panel de administrador</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-20 22:00 · contador «sale en X min»</p>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
   </section>
@@ -345,12 +346,31 @@ function search(){
   if(!rows.length)h+=__('<div class="note" style="padding-top:8px">No hay trenes con estos filtros.</div>');
   rows.forEach(function(r){
     var x=r.x;
-    h+='<div class="item" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><span class="tm">'+tmc(r.t,delayAt(r.x,r.k))+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="de">→ '+esc(sname(x.d))+(isCancel(x)?' · CANCELADO':'')+'</span><span class="ar">'+(r.j>=0?__('llega ')+hhmm(x.p[r.j][1]):esc(x.n))+'</span></div>';
+    h+='<div class="item" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><span class="tm">'+tmc(r.t,delayAt(r.x,r.k))+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+'</span><span class="de">→ '+esc(sname(x.d))+(isCancel(x)?' · CANCELADO':'')+(cdHtml(x,r.k,90)?'<br>'+cdHtml(x,r.k,90):'')+'</span><span class="ar">'+(r.j>=0?__('llega ')+hhmm(x.p[r.j][1]):esc(x.n))+'</span></div>';
   });
   out.innerHTML=h+'</div>';
 }
 
 /* ---- Ficha de tren ---- */
+function cdAt(t,d){return t+Math.max(0,Math.round(d||0))}
+function cdTxt(at){
+  var left=at-svc().min;if(left<-1)return null;
+  if(left<1)return __('Sale ya');
+  var n=Math.floor(left);
+  return n>=60?T('Sale en {h} h {m} min',{h:Math.floor(n/60),m:n%60}):T('Sale en {n} min',{n:n});
+}
+function cdHtml(x,k,max){
+  if(!D||!D.day||!isToday()||isCancel(x))return '';
+  var kk=(k!=null&&k>=0)?k:0,at=cdAt(x.p[kk][2],delayAt(x,kk)),tx=cdTxt(at);
+  if(tx==null||at-svc().min>(max||1440))return '';
+  return '<span class="cd" data-at="'+at+'">⏳ '+tx+'</span>';
+}
+function tickCd(){
+  document.querySelectorAll('.cd[data-at]').forEach(function(e){
+    var tx=cdTxt(+e.getAttribute('data-at'));if(tx==null){e.remove();return}e.textContent='⏳ '+tx;
+  });
+}
+setInterval(tickCd,15000);
 function tmc(t,d){if(d==null||Math.round(d)<1)return hhmm(t);return '<b class="es2">'+hhmm(t+Math.round(d))+'</b><s class="old">'+hhmm(t)+'</s>'}
 function fmtD(d){if(d==null)return '—';d=Math.round(d);return d>=1?'<span class="dl">+'+d+'′</span>':(d<=-1?'<span class="ea">'+d+'′</span>':'0')}
 function clock(ts,sec){
@@ -369,7 +389,7 @@ function renderTrain(x,k,j){
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':__('<span class="st">Programado</span>');
   var srcTxt=!pos?'':pos.src==='real'?__('Posición real (GPS)')+(pos.ts?__(' · actualizada a las ')+clock(pos.ts,true):'')+'.':pos.src==='est'?__('Posición estimada: horario más el retraso que indica el feed de Renfe.'):__('Posición según horario, no real. ')+liveWhy(x);
   return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(x.l)+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
-   '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+
+   '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+(cdHtml(x,k)?'<div style="margin-top:8px">'+cdHtml(x,k).replace('class="cd"','class="cd" style="font-size:.95rem;padding:4px 14px"')+'</div>':'')+
    (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">'+srcTxt+'</div>':'')+
    __('<table><thead><tr><th>Parada</th><th class="t">Llega</th><th class="t">Sale</th><th class="t">Retraso</th></tr></thead><tbody>')+rows+'</tbody></table>'+
    '<div class="links">'+
@@ -1014,14 +1034,14 @@ function favLine(f){
   if(!D||!D.day||!isToday())return '';
   if(f.kind==='route'){
     var r=routeRows(f).slice(0,3);
-    return r.length?r.map(function(q){var d=delayAt(q.x,q.k);return '<span style="white-space:nowrap">'+hhmm(q.t+Math.max(0,Math.round(d||0)))+(d!=null&&d>=1?' <span class="dl">+'+Math.round(d)+'′</span>':'')+'</span>'}).join(' · '):__('No quedan trenes hoy');
+    return r.length?(cdHtml(r[0].x,r[0].k,180)?cdHtml(r[0].x,r[0].k,180)+' ':'')+r.map(function(q){var d=delayAt(q.x,q.k);return '<span style="white-space:nowrap">'+hhmm(q.t+Math.max(0,Math.round(d||0)))+(d!=null&&d>=1?' <span class="dl">+'+Math.round(d)+'′</span>':'')+'</span>'}).join(' · '):__('No quedan trenes hoy');
   }
   if(f.kind==='train'){
     var c=(D.day.byNum[f.train_num]||[]).filter(function(t){return !f.line||t.l===f.line})[0];
     if(!c)return __('No circula hoy');
     var ps=livePos(c),d=curDelay(c);
     if(ps&&ps.state==='cancel')return __('<span class="dl">Cancelado</span>');
-    return __('Sale ')+hhmm(c.dep+Math.max(0,Math.round(delayAt(c,0)||0)))+(d!=null&&d>=1?' <span class="dl">+'+Math.round(d)+'′</span>':'')+(ps?' · '+esc(ps.st):'');
+    return (cdHtml(c,0,180)?cdHtml(c,0,180)+' ':'')+__('Sale ')+hhmm(c.dep+Math.max(0,Math.round(delayAt(c,0)||0)))+(d!=null&&d>=1?' <span class="dl">+'+Math.round(d)+'′</span>':'')+(ps?' · '+esc(ps.st):'');
   }
   return '';
 }
