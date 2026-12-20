@@ -441,7 +441,7 @@ function applyExtras(){
 }
 function applyFeeds(tu,vp){
   var date=D.day.date,idx=idxById(),now=Date.now()/1000;
-  LV.by={};LV.extra=[];LV.extraDate=date;LV.unm=[];LV.unmVp=[];LV.matched=0;LV.vpm=0;LV.ntu=0;LV.nvp=0;LV.tuIds=[];LV.vpIds=[];
+  LV.by={};LV.extra=[];LV.extraDate=date;LV.unm=[];LV.unmVp=[];LV.nd=0;LV.nd0=0;LV.matched=0;LV.vpm=0;LV.ntu=0;LV.nvp=0;LV.tuIds=[];LV.vpIds=[];
   buildDay(date);
   var tes=(tu&&tu.entity)||[],ves=(vp&&vp.entity)||[];
   LV.tuSample=tes.length?JSON.stringify(tes[0]).slice(0,700):'';LV.vpSample=ves.length?JSON.stringify(ves[0]).slice(0,700):'';
@@ -458,7 +458,7 @@ function applyFeeds(tu,vp){
     (u.stopTimeUpdate||[]).forEach(function(s){
       var si=s.stopId!=null?idx[String(s.stopId)]:null,r=null;
       if(si!=null)for(var i=0;i<x.p.length;i++)if(x.p[i][0]===si){r=x.p[i];break}
-      var dl=stuDelay(s,r,date);if(dl==null)return;
+      var dl=stuDelay(s,r,date);if(dl==null){LV.nd0=(LV.nd0||0)+1;return}LV.nd++;
       if(si!=null)rec.sd[si]=dl;last=dl;
       var te=+((s.departure&&s.departure.time)||(s.arrival&&s.arrival.time)||0);
       if(!curSet&&te>=now-60){rec.cur=dl;curSet=true}
@@ -526,9 +526,9 @@ function livePos(x){
 function liveBar(){
   var b=$('livebar');
   if(!isToday()){b.className='warn';b.textContent='El tiempo real solo se aplica al día de hoy.'}
-  else if(LV.ok){b.className='warn okk';b.innerHTML='<b>Tiempo real activo</b> · actualizado a las '+clock(LV.ts/1000,true)+' · '+LV.matched+' trenes con datos de retraso · '+LV.vpm+' con posición GPS'}
+  else if(LV.ok){b.className='warn okk';b.innerHTML='<b>Tiempo real activo</b>'+(LV.route?' (vía pasarela CORS)':'')+' · actualizado a las '+clock(LV.ts/1000,true)+' · '+LV.matched+' trenes con datos de retraso · '+LV.vpm+' con posición GPS'}
   else{b.className='warn';b.innerHTML='<b>Sin datos en vivo</b>: '+esc(LV.err||'conectando…')+' Se muestran los horarios y posiciones según horario.'}
-  $('diagtxt').textContent=JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1);
+  $('diagtxt').textContent=JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,ruta:['directo','proxy1','proxy2'][LV.route],intentos:LV.tried,conRetraso:LV.nd,sinParadaCoincidente:LV.nd0,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1);
 }
 function afterLive(){
   liveBar();
@@ -536,7 +536,15 @@ function afterLive(){
   if(!$('detail').hidden&&LV.open&&!$('view-sched').hidden)openTrain(LV.open[0],LV.open[1],LV.open[2],LV.open[3],true);
   if(!$('view-map').hidden)drawTrains();
 }
-function fetchJson(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+var ROUTES=[function(u){return u},function(u){return 'https://corsproxy.io/?url='+encodeURIComponent(u)},function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u)}];
+LV.route=0;LV.tried=[];
+function getVia(u,i){
+  return fetch(ROUTES[i](u),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j||typeof j!=='object'||!('entity' in j||'header' in j))throw new Error('respuesta no válida');LV.route=i;return j});
+}
+function fetchJson(u){
+  var order=[LV.route].concat([0,1,2].filter(function(i){return i!==LV.route})),errs=[];
+  return order.reduce(function(p,i){return p.catch(function(){return getVia(u,i).catch(function(e){errs.push(['directo','proxy1','proxy2'][i]+': '+((e&&e.message)||e));throw e})})},Promise.reject()).catch(function(){LV.tried=errs;throw new Error(errs.join('; '))});
+}
 function refreshLive(force){
   if(!D.day)return;
   if(!isToday()){if(Object.keys(LV.by).length||LV.extra.length){LV.by={};LV.extra=[];buildDay(D.day.date)}liveBar();return}
