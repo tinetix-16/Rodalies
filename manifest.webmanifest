@@ -24,5 +24,12 @@
    "type": "image/png",
    "purpose": "maskable"
   }
- ]
+ ],
+ "id": "./",
+ "description": "Horarios, retrasos y posición en tiempo real de los trenes de Rodalies de Catalunya",
+ "categories": [
+  "travel",
+  "navigation"
+ ],
+ "orientation": "portrait"
 }
