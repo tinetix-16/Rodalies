@@ -835,7 +835,7 @@ function passInit(){
 
 
 /* ---- Cuenta (Supabase) y favoritos ---- */
-var CFG=window.RODALIES_CFG||{},SB=null,USER=null,FAVS=[],FAVERR='',AUTHMODE='in',RECOVERY=false;
+var HASH0=location.hash||'',CFG=window.RODALIES_CFG||{},SB=null,USER=null,FAVS=[],FAVERR='',AUTHMODE='in',RECOVERY=/type=recovery/.test(HASH0),LINKERR=/error_code=otp_expired|error=access_denied/.test(HASH0);
 try{if(CFG.supabaseUrl&&CFG.anonKey&&window.supabase)SB=window.supabase.createClient(CFG.supabaseUrl,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){SB=null}
 var DN=DNS[LANG],DL=DLS[LANG];
 function isoToday(){var d=new Date(todayS()+'T12:00:00Z').getUTCDay();return d===0?7:d}
@@ -1041,7 +1041,7 @@ function authInit(){
       AUTHREADY=true;renderAcct();loadFavs();loadPass();loadSettings();
     },0);
   });
-  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;AUTHREADY=true;renderAcct();loadFavs();loadPass();loadSettings()});
+  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR)setTab('acct');renderAcct();if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings()});
 }
 
 
