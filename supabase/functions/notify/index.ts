@@ -101,7 +101,9 @@ Deno.serve(async (req) => {
   (prefRows || []).forEach((r: A) => (PR[r.user_id] = r));
   const pf = (uid: string) => ({ delays: true, cancels: true, incidents: true, claims: true, qh_on: false, qh_from: 420, qh_to: 1320, qh_days: [1, 2, 3, 4, 5, 6, 7], delay_min: 10, ...(PR[uid] || {}) });
 
-  const { meta, trips, pats } = await statics();
+  const { meta, trips, pats: patList } = await statics();
+  const pats: A = {};
+  patList.forEach((q: A) => (pats[q[0]] = q[1]));
   const sv: A = {};
   (meta.dates[date] || []).forEach((s: string) => (sv[s] = 1));
   const list: A[] = [], byNum: A = {};
