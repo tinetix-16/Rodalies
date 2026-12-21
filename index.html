@@ -19,7 +19,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=17"></script>
+<script src="i18n.js?v=18"></script>
 </head>
 <body>
 <style>
@@ -137,7 +137,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 07:25 · paradas pasadas tenues</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 07:55 · Devolució con salida y llegada reales</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -1622,10 +1622,10 @@ function openRefund(){
   if(!LV.open)return;var op=LV.open,x=(D.day.byNum[op[0]]||[]).filter(function(t){return !op[1]||t.l===op[1]})[0];if(!x)return;
   var n=x.p.length,ko=(op[2]!=null&&op[2]>=0)?op[2]:0,jd=(op[3]!=null&&op[3]>0)?op[3]:n-1;
   var photos={},sh=document.createElement('div');sh.id='sheet';
-  function stopOpts(sel){return x.p.map(function(r,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(sname(r[0]))+' · '+hhmm(r[1])+'</option>'}).join('')}
+  function stopOpts(sel,dep){return x.p.map(function(r,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(sname(r[0]))+' · '+hhmm(dep?r[2]:r[1])+'</option>'}).join('')}
   sh.innerHTML='<div class="bg"></div><div class="pn"><h2>'+__('🧾 Devolució Xpress')+'</h2>'+
     '<div class="note">'+__('La solicitud debe hacerse al llegar a destino o en las 24 horas siguientes.')+'</div>'+
-    '<div class="f"><label for="rf-o">'+__('Estación de origen de tu viaje')+'</label><select id="rf-o">'+stopOpts(ko)+'</select></div>'+
+    '<div class="f"><label for="rf-o">'+__('Estación de origen de tu viaje')+'</label><select id="rf-o">'+stopOpts(ko,true)+'</select></div>'+
     '<div class="f"><label for="rf-d">'+__('Estación de destino de tu viaje')+'</label><select id="rf-d">'+stopOpts(jd)+'</select></div>'+
     '<div class="f"><label for="rf-t">'+__('Hora real de llegada')+'</label><input id="rf-t" type="time"></div>'+
     '<div id="rf-st" class="note" style="font-weight:650"></div>'+
@@ -1645,6 +1645,7 @@ function openRefund(){
   var rows=[];
   function calc(){
     var o=+$('rf-o').value,d=+$('rf-d').value,sch=x.p[d][1],del=delayAt(x,d),tv=$('rf-t').value,real=null;
+    if(del==null)del=curDelay(x);
     if(tv){var m=tv.split(':');real=(+m[0])*60+(+m[1]);var df=real-(sch%1440);if(df<-720)df+=1440;if(df>720)df-=1440;del=df}
     else if(del!=null&&Math.round(del)>=0){real=sch+Math.round(del);del=Math.round(del)}
     else del=null;
@@ -1653,13 +1654,13 @@ function openRefund(){
     else if(del>=15){st.className='okm';st.textContent=T('✅ Retraso de {n} min: tienes derecho a la devolución.',{n:del})}
     else{st.className='err';st.textContent=T('⚠️ Retraso de {n} min: no llega a los 15 min necesarios.',{n:del})}
     var dt=D.day.date;
-    rows=[[__('Fecha'),fdate(dt)],[__('Línea'),x.l],[__('Nº de tren'),x.n],[__('Origen'),sname(x.p[o][0])+' ('+hhmm(x.p[o][1])+')'],[__('Destino'),sname(x.p[d][0])],
-      [__('Hora prevista de llegada'),hhmm(sch)],[__('Hora real de llegada'),real==null?'—':hhmm(real)],[__('Retraso en destino'),del==null?'—':del+' min']];
+    rows=[[__('Fecha'),fdate(dt)],[__('Línea'),x.l],[__('Nº de tren'),x.n],[__('Origen'),sname(x.p[o][0])],[__('Hora de salida (horario establecido)'),hhmm(x.p[o][2])],[__('Destino'),sname(x.p[d][0])],
+      [__('Hora prevista de llegada'),hhmm(sch)],[__('Hora real de llegada (con el retraso)'),real==null?'—':hhmm(real)],[__('Retraso en destino'),del==null?'—':del+' min']];
     $('rf-data').innerHTML=rows.map(function(r,i){return '<div class="fv"><div class="ft"><span class="note" style="display:block">'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div><button type="button" class="mini" data-cp="'+i+'">'+__('Copiar')+'</button></div>'}).join('');
   }
-  var d0=delayAt(x,jd);if(d0!=null&&Math.round(d0)>=0)$('rf-t').value=hhmm(x.p[jd][1]+Math.round(d0));
+  var d0=delayAt(x,jd);if(d0==null)d0=curDelay(x);if(d0!=null&&Math.round(d0)>=0)$('rf-t').value=hhmm(x.p[jd][1]+Math.round(d0));
   calc();
-  $('rf-o').onchange=calc;$('rf-d').onchange=function(){var dd=delayAt(x,+$('rf-d').value);$('rf-t').value=(dd!=null&&Math.round(dd)>=0)?hhmm(x.p[+$('rf-d').value][1]+Math.round(dd)):'';calc()};$('rf-t').oninput=calc;
+  $('rf-o').onchange=calc;$('rf-d').onchange=function(){var dd=delayAt(x,+$('rf-d').value);if(dd==null)dd=curDelay(x);$('rf-t').value=(dd!=null&&Math.round(dd)>=0)?hhmm(x.p[+$('rf-d').value][1]+Math.round(dd)):'';calc()};$('rf-t').oninput=calc;
   function copy(t){var done=function(){toast(__('Copiado.'))};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){fb(t);done()});else{fb(t);done()}}
   function fb(t){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
