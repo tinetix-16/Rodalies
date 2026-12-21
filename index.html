@@ -137,7 +137,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 04:40 · arreglo lista de trenes</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 07:05 · retraso en paradas</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -451,12 +451,14 @@ function clock(ts,sec){
 var TSIDE='<svg class="tside" viewBox="0 0 130 50" width="78" height="30" aria-hidden="true"><path d="M6 8h88c8 0 14 3 20 10l9 11c2 3 3 5 3 9v4c0 3-2 5-5 5H6c-3 0-5-2-5-5V13c0-3 2-5 5-5z" fill="#e8590c"/><path d="M1 34h126v7H1z" fill="#ffd9a6"/><g fill="#2a1a12"><rect x="9" y="14" width="14" height="14" rx="3.5"/><rect x="27" y="14" width="14" height="14" rx="3.5"/><rect x="45" y="14" width="14" height="14" rx="3.5"/><path d="M82 14h14c4 0 7 2 10 6l6 8H82z"/></g><rect x="65" y="12" width="10" height="26" rx="2" fill="#c7480a" stroke="#ffe9c9" stroke-width="1.6"/><rect x="68" y="16" width="4" height="14" rx="1.5" fill="#2a1a12"/><circle cx="124" cy="36" r="2.3" fill="#fff5c2"/><rect x="8" y="42" width="112" height="3" rx="1.5" fill="#4a1d06"/><g fill="#2a1a12"><circle cx="24" cy="45" r="5"/><circle cx="42" cy="45" r="5"/><circle cx="92" cy="45" r="5"/><circle cx="108" cy="45" r="5"/></g><g fill="#c9c9cf"><circle cx="24" cy="45" r="1.8"/><circle cx="42" cy="45" r="1.8"/><circle cx="92" cy="45" r="1.8"/><circle cx="108" cy="45" r="1.8"/></g></svg>';
 function renderTrain(x,k,j){
   var sa=isToday()?stopAlertSet(x):{};
-  var pos=livePos(x),rows=x.p.map(function(r,i){
+  var pos=livePos(x),cd0=isToday()?curDelay(x):null;
+  function rd(i){var d=delayAt(x,i);if(d==null&&cd0!=null&&pos&&pos.state!=='done'&&!(pos.row>=0&&(pos.row%1!==0?i<=Math.floor(pos.row):i<pos.row)))d=cd0;return d}
+  var rows=x.p.map(function(r,i){
     var cls=[];
     if(pos&&pos.row>=0){var past=(pos.row%1!==0)?i<=Math.floor(pos.row):i<pos.row;if(past)cls.push('past');if(pos.row===i)cls.push('here')}
     if(i===k||i===j)cls.push('sel');
     var here=pos&&pos.state==='stop'&&pos.row===i,mv=pos&&pos.state==='move'&&pos.row===i+0.5;
-    return '<tr class="'+cls.join(' ')+'"><td>'+(here?'<div class="stoptr">'+TSIDE.replace('width="78" height="30"','width="58" height="22"').replace('class="tside"','class="tside idle"')+'</div>':'')+esc(sname(r[0]))+(stopAcc(r[0])===1?' <span title="'+esc(__('Estación accesible'))+'">♿</span>':'')+(sa[r[0]]?' <span title="'+esc(__('Incidencia en la estación'))+'">⚠️</span>':'')+(i===k?__(' ·origen'):'')+(i===j?__(' ·destino'):'')+'</td><td class="t">'+tmc(r[1],delayAt(x,i))+'</td><td class="t">'+tmc(r[2],delayAt(x,i))+'</td><td class="t">'+fmtD(delayAt(x,i))+'</td></tr>'+
+    return '<tr class="'+cls.join(' ')+'"><td>'+(here?'<div class="stoptr">'+TSIDE.replace('width="78" height="30"','width="58" height="22"').replace('class="tside"','class="tside idle"')+'</div>':'')+esc(sname(r[0]))+(stopAcc(r[0])===1?' <span title="'+esc(__('Estación accesible'))+'">♿</span>':'')+(sa[r[0]]?' <span title="'+esc(__('Incidencia en la estación'))+'">⚠️</span>':'')+(i===k?__(' ·origen'):'')+(i===j?__(' ·destino'):'')+'</td><td class="t">'+tmc(r[1],rd(i))+'</td><td class="t">'+tmc(r[2],rd(i))+'</td><td class="t">'+(delayAt(x,i)==null&&rd(i)!=null?'~':'')+fmtD(rd(i))+'</td></tr>'+
       (mv?__('<tr class="mvrow"><td colspan="4"><div class="track"><span class="movei"><svg class="tside" viewBox="0 0 130 50" width="78" height="30" aria-hidden="true"><path d="M6 8h88c8 0 14 3 20 10l9 11c2 3 3 5 3 9v4c0 3-2 5-5 5H6c-3 0-5-2-5-5V13c0-3 2-5 5-5z" fill="#e8590c"/><path d="M1 34h126v7H1z" fill="#ffd9a6"/><g fill="#2a1a12"><rect x="9" y="14" width="14" height="14" rx="3.5"/><rect x="27" y="14" width="14" height="14" rx="3.5"/><rect x="45" y="14" width="14" height="14" rx="3.5"/><path d="M82 14h14c4 0 7 2 10 6l6 8H82z"/></g><rect x="65" y="12" width="10" height="26" rx="2" fill="#c7480a" stroke="#ffe9c9" stroke-width="1.6"/><rect x="68" y="16" width="4" height="14" rx="1.5" fill="#2a1a12"/><circle cx="124" cy="36" r="2.3" fill="#fff5c2"/><rect x="8" y="42" width="112" height="3" rx="1.5" fill="#4a1d06"/><g fill="#2a1a12"><circle cx="24" cy="45" r="5"/><circle cx="42" cy="45" r="5"/><circle cx="92" cy="45" r="5"/><circle cx="108" cy="45" r="5"/></g><g fill="#c9c9cf"><circle cx="24" cy="45" r="1.8"/><circle cx="42" cy="45" r="1.8"/><circle cx="92" cy="45" r="1.8"/><circle cx="108" cy="45" r="1.8"/></g></svg></span></div><div class="tl">en trayecto hacia ')+esc(sname(x.p[i+1][0]))+'</div></td></tr>':'');
   }).join('');
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':__('<span class="st">Programado</span>');
@@ -730,11 +732,23 @@ function posEst(x,na,d){
   }
   return null;
 }
+function shiftedTrip(x,dd){
+  var p=x.p,first=null,out=[],prev=-1,i,di,a,b;
+  for(i=0;i<p.length;i++){var v=delayAt(x,i);if(v!=null){first=v;break}}
+  if(first==null)first=dd;
+  for(i=0;i<p.length;i++){
+    di=delayAt(x,i);if(di==null)di=(i===0||!out.length)?first:out[i-1].d;
+    a=Math.max(p[i][1]+di,prev);b=Math.max(p[i][2]+di,a);prev=b;
+    out.push({d:di,r:[p[i][0],a,b]});
+  }
+  var q=out.map(function(o){return o.r});
+  return {p:q,dep:q[0][2],arr:q[q.length-1][1],o:x.o,d:x.d,l:x.l,n:x.n};
+}
 function livePos(x){
   if(!isToday())return null;
   var r=liveOf(x),d=curDelay(x),dd=d==null?0:d,n=svc().min,e;
   if(r&&r.cancel)return {state:'cancel',row:-1,txt:__('Este tren está cancelado.'),st:__('Cancelado'),k:'bad',src:'',d:null};
-  e=posEst(x,n-dd,dd);if(!e)return null;
+  e=posEst(shiftedTrip(x,dd),n,0);if(!e)return null;
   var out={state:e.state,row:e.row,txt:e.txt,lat:e.lat,lon:e.lon,d:d,src:(d!=null)?'est':'horario'};
   var vp=r&&r.vp;
   if(vp&&isFinite(vp.lat)&&isFinite(vp.lon)){
