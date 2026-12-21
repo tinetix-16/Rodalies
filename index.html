@@ -137,7 +137,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 07:15 · retraso en todas las paradas</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 07:25 · paradas pasadas tenues</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -185,7 +185,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 th{font-size:.72rem;text-transform:uppercase;color:var(--mut);text-align:left;font-weight:600}
 td,th{padding:6px 4px;border-bottom:1px solid var(--bd)}td.t,th.t{text-align:right}
-tr.past td{color:var(--mut)}tr.sel td:first-child{font-weight:700}tr.here td{background:rgba(232,89,12,.14);font-weight:700}
+tr.past td{color:var(--mut);opacity:.55}tr.past .dl,tr.past .ea{opacity:.8;filter:saturate(.5)}tr.sel td:first-child{font-weight:700}tr.here td{background:rgba(232,89,12,.14);font-weight:700}
 .pos{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(196,22,28,.08);font-weight:600}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .links a,.links button{font-size:.88rem;text-decoration:none;color:inherit;border:1px solid var(--bd);border-radius:10px;padding:8px 11px;background:var(--card)}
