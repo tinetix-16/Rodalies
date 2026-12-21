@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="app-version" content="2026-12-21 12:50">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -19,7 +20,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=18"></script>
+<script src="i18n.js?v=19"></script>
 </head>
 <body>
 <style>
@@ -137,7 +138,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 07:55 · Devolució con salida y llegada reales</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 12:50 · actualización automática</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -1466,10 +1467,39 @@ function forceUpdate(){
   toast(__('Actualizando…'));
   var jobs=[];
   if('caches' in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
-  if('serviceWorker' in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().then(function(){return r.unregister()})}))}));
+  if('serviceWorker' in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().catch(function(){})}))}));
   Promise.all(jobs).catch(function(){}).then(function(){setTimeout(function(){location.reload()},400)});
 }
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='upd')forceUpdate()});
+/* Actualización automática: compara la versión publicada con la que está abierta */
+var UPD={pend:null,timer:null};
+function curVer(){var m=document.querySelector('meta[name=app-version]');return m?m.content:''}
+function updBusy(){
+  var a=document.activeElement,t=a&&a.tagName;
+  return !!($('sheet')||t==='INPUT'||t==='TEXTAREA'||t==='SELECT');
+}
+function applyUpdate(v){
+  try{sessionStorage.setItem('updTried',v)}catch(e){}
+  toast(__('Nueva versión disponible: actualizando…'));
+  var jobs=[];
+  if('caches' in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+  if('serviceWorker' in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().catch(function(){})}))}));
+  Promise.all(jobs).catch(function(){}).then(function(){setTimeout(function(){location.reload()},700)});
+}
+function checkUpdate(){
+  if(navigator.onLine===false)return;
+  fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+    var m=/<meta name="app-version" content="([^"]+)"/.exec(t||'');if(!m)return;
+    var nv=m[1],cv=curVer();if(!cv||nv===cv){UPD.pend=null;return}
+    var tried='';try{tried=sessionStorage.getItem('updTried')||''}catch(e){}
+    if(tried===nv)return;
+    if(updBusy()){UPD.pend=nv;clearTimeout(UPD.timer);UPD.timer=setTimeout(checkUpdate,30000);return}
+    applyUpdate(nv);
+  }).catch(function(){});
+}
+setTimeout(checkUpdate,4000);
+setInterval(checkUpdate,300000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate()});
 
 /* ---- Preferencias de notificaciones ---- */
 var NP={delays:true,delay_min:10,cancels:true,incidents:true,claims:true,qh_on:false,qh_from:420,qh_to:1320,qh_days:[1,2,3,4,5,6,7]};
