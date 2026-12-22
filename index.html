@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-22 23:45">
+<meta name="app-version" content="2026-12-22 23:53">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -147,7 +147,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 23:45 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 23:53 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -501,8 +501,11 @@ function renderTrain(x,k,j){
    __('<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>')+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+__('" target="_blank" rel="noopener">Retrasos en retards.cat</a></div>');
 }
+var TAB='home',BACK=[],HP=0;
 function openTrain(num,line,k,j,keep){
-  if(!keep)LV.incOpen=false;
+  if(!keep){LV.incOpen=false;
+    var pv={tab:TAB,open:(TAB==='sched'&&LV.open&&!$('detail').hidden)?LV.open.slice():null};
+    BACK.push(pv);if(BACK.length>25)BACK.shift()}
   var res=(D.day.byNum[num]||[]).filter(function(x){return !line||x.l===line});
   var box=$('detail');LV.open=[num,line,k,j];
   if(!keep)setTab('sched');
@@ -510,14 +513,30 @@ function openTrain(num,line,k,j,keep){
   box.innerHTML=__('<div class="links" style="margin-bottom:0"><button type="button" id="back">← Volver a la lista</button></div>')+
     (res.length?res.map(function(x){return renderTrain(x,k,j)}).join(''):__('<div class="card">No hay ningún tren de Rodalies con el número <b>')+esc(num)+'</b> el '+esc(D.day.date)+'.</div>');
   if(res.length){recordRecent(res[0],k,j);mountTrainMap(res[0])}
-  $('back').onclick=closeTrain;if($('refnow'))$('refnow').onclick=function(){refreshLive(true);if(!LV.ok)afterLive()};
-  try{history.replaceState(null,'','#tren-'+num+(res.length&&res[0].l?'-'+res[0].l:''))}catch(e){}
+  $('back').onclick=function(){backTrain()};if($('refnow'))$('refnow').onclick=function(){refreshLive(true);if(!LV.ok)afterLive()};
+  try{var hu='#tren-'+num+(res.length&&res[0].l?'-'+res[0].l:'');if(keep)history.replaceState({rt:1},'',hu);else{history.pushState({rt:1},'',hu);HP++}}catch(e){}
   if(!keep)window.scrollTo(0,0);
 }
-function closeTrain(){LV.open=null;
-  $('detail').hidden=true;$('search').hidden=false;
+function closeTrain(){
+  LV.open=null;$('detail').hidden=true;$('search').hidden=false;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
 }
+/* Volver: al sitio desde el que se abrió el tren (Inicio, Favoritos, Recientes, Mapa, otro tren o la lista) */
+function goBack(){
+  var p=BACK.pop();
+  if(!p){closeTrain();return}
+  if(p.open){setTab('sched');closeTrain();openTrain(p.open[0],p.open[1],p.open[2],p.open[3],true);LV.open=p.open;window.scrollTo(0,0)}
+  else{closeTrain();setTab(p.tab||'sched');window.scrollTo(0,0)}
+}
+function backTrain(){
+  if(HP>0){try{history.back();return}catch(e){}}
+  goBack();
+}
+window.addEventListener('popstate',function(){
+  if(HP>0)HP--;
+  var sh=document.getElementById('sheet');if(sh){sh.remove();return}
+  if(LV.open&&!$('detail').hidden)goBack();
+});
 
 /* ---- Mapa satélite (Leaflet + imágenes Esri World Imagery) ---- */
 var M={line:'',sel:null,timer:null,map:null,lineLayer:null,trainLayer:null};
@@ -525,6 +544,7 @@ var SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapS
 var REF='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 function setTab(w){
   if((w==='admin'||w==='stats')&&!isAdmin())w='home';
+  TAB=w;
   ['home','sched','map','pass','fav','acct','set','admin','stats','notif','trip','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
   closeDrawer();
   if(w==='home'||w==='pass'||w==='about'||w==='fav'||w==='acct'||w==='set'){renderPass();window.scrollTo(0,0)}
@@ -548,17 +568,38 @@ function initLeaflet(){
   M.map.on('click',function(){if(M.sel){M.sel=null;drawTrains()}});
 }
 function lineStops(line){var s={};D.day.list.forEach(function(x){if(x.l===line)x.p.forEach(function(r){s[r[0]]=1})});return Object.keys(s).map(Number)}
-function drawLine(line){
-  M.lineLayer.clearLayers();var c=color(line),seen={},pts=[];
+/* Tramos de la línea: solo entre estaciones contiguas. Se descartan los saltos de los trenes que no paran en todas
+   (A–C cuando existe A–B–C), que si no se dibujaban encima de los tramos normales. */
+function lineEdges(line){
+  var E={},adj={};
   D.day.list.forEach(function(x){
     if(x.l!==line)return;
-    for(var i=0;i<x.p.length-1;i++){
-      var a=x.p[i][0],b=x.p[i+1][0],k=a<b?a+'-'+b:b+'-'+a;
-      if(seen[k])continue;seen[k]=1;
-      var sa=D.meta.stops[a],sb=D.meta.stops[b],ll=[[sa[2],sa[3]],[sb[2],sb[3]]];
-      L.polyline(ll,{color:'#fff',weight:7,opacity:.55,interactive:false}).addTo(M.lineLayer);
-      L.polyline(ll,{color:c,weight:4,opacity:.95,interactive:false}).addTo(M.lineLayer);
+    for(var i=0;i<x.p.length-1;i++){var a=x.p[i][0],b=x.p[i+1][0];if(a===b)continue;E[a<b?a+'-'+b:b+'-'+a]=[Math.min(a,b),Math.max(a,b)]}
+  });
+  function dist(a,b){var sa=D.meta.stops[a],sb=D.meta.stops[b],k=Math.cos((sa[2]+sb[2])/2*Math.PI/180);return Math.hypot((sa[2]-sb[2])*111,(sa[3]-sb[3])*111*k)}
+  var es=Object.keys(E).map(function(k){return E[k]});
+  es.forEach(function(e){var w=dist(e[0],e[1]);(adj[e[0]]=adj[e[0]]||{})[e[1]]=w;(adj[e[1]]=adj[e[1]]||{})[e[0]]=w});
+  es.sort(function(p,q){return dist(q[0],q[1])-dist(p[0],p[1])});
+  var keep=[];
+  es.forEach(function(e){
+    var a=e[0],b=e[1],w=adj[a][b];delete adj[a][b];delete adj[b][a];
+    var dd={},hp={},done={},cur=a;dd[a]=0;hp[a]=0;
+    for(;;){
+      cur=null;for(var n in dd)if(!done[n]&&(cur===null||dd[n]<dd[cur]))cur=n;
+      if(cur===null||+cur===b)break;done[cur]=1;
+      for(var v in adj[cur]){var nd=dd[cur]+adj[cur][v];if(dd[v]===undefined||nd<dd[v]){dd[v]=nd;hp[v]=hp[cur]+1}}
     }
+    if(dd[b]!==undefined&&hp[b]>=2&&dd[b]<=1.5*w)return;
+    adj[a][b]=adj[b][a]=w;keep.push(e);
+  });
+  return keep;
+}
+function drawLine(line){
+  M.lineLayer.clearLayers();var c=color(line),pts=[];
+  lineEdges(line).forEach(function(e){
+    var sa=D.meta.stops[e[0]],sb=D.meta.stops[e[1]],ll=[[sa[2],sa[3]],[sb[2],sb[3]]];
+    L.polyline(ll,{color:'#fff',weight:7,opacity:.55,interactive:false}).addTo(M.lineLayer);
+    L.polyline(ll,{color:c,weight:4,opacity:.95,interactive:false}).addTo(M.lineLayer);
   });
   lineStops(line).forEach(function(i){
     var s=D.meta.stops[i];pts.push([s[2],s[3]]);
