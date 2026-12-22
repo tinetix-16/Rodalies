@@ -94,7 +94,8 @@ Deno.serve(async (req) => {
 
   const { data: favs } = await sb.from("favorites").select("*").eq("notify", true);
   const todayFavs = (favs || []).filter((f: A) => !f.days || !f.days.length || f.days.includes(dow));
-  if (!todayFavs.length) return Response.json({ favs: 0 });
+  const { data: recRows } = await sb.from("recent_trains").select("user_id,train_num,line,dest").eq("service_date", date);
+  if (!todayFavs.length && !(recRows || []).length) return Response.json({ favs: 0 });
 
   const { data: prefRows } = await sb.from("notif_prefs").select("*");
   const PR: A = {};
@@ -229,22 +230,27 @@ Deno.serve(async (req) => {
       addLines(f.user_id, [f.line]);
     }
   }
-  // "Ya puedes reclamar": trenes tuyos que llegan con 15 min o más (plazo de 24 h para Devolució Xpress)
-  for (const f of todayFavs) {
-    if (!pf(f.user_id).claims) continue;
-    const cands: A[] = [];
-    if (f.kind === "train") {
-      for (const x of (byNum[f.train_num] || []).filter((q: A) => !f.line || q.l === f.line)) cands.push({ x, j: x.p.length - 1 });
-    }
-    for (const { x, j } of cands) {
+  // "Ya puedes reclamar": trenes tuyos (favoritos en sus días, o recientes de hoy) que llegan con 15 min o más (plazo de 24 h para Devolució Xpress)
+  const claimSrc: A[] = [];
+  for (const f of todayFavs) if (f.kind === "train") claimSrc.push({ uid: f.user_id, num: f.train_num, line: f.line, dest: null });
+  for (const r of recRows || []) claimSrc.push({ uid: r.user_id, num: r.train_num, line: r.line, dest: r.dest });
+  const claimed = new Set<string>();
+  for (const c of claimSrc) {
+    if (!pf(c.uid).claims) continue;
+    for (const x of (byNum[c.num] || []).filter((q: A) => !c.line || q.l === c.line)) {
+      const ck = `${c.uid}|${x.l}|${x.n}`;
+      if (claimed.has(ck)) continue;
+      claimed.add(ck);
+      let j = x.p.length - 1;
+      if (c.dest) { const dn = norm(c.dest); for (let q = x.p.length - 1; q > 0; q--) if (norm(sname(x.p[q][0])) === dn) { j = q; break; } }
       const st = stat(x);
       if (st.cancel) continue;
       const d = Math.round(delayAt(x, j) ?? st.d);
       if (d < 15) continue;
       const real = x.p[j][1] + d;
       if (nowMin < real - 3 || nowMin > real + 240) continue;
-      push(f.user_id, {
-        key: `${f.user_id}|R|${date}|${x.l}|${x.n}`,
+      push(c.uid, {
+        key: `${c.uid}|R|${date}|${x.l}|${x.n}`,
         title: "💶 Ya puedes reclamar",
         body: `Tren ${x.n} (${x.l}) llegó a ${sname(x.p[j][0])} con ${d} min de retraso. Tienes 24 h (hasta las ${hh(real)} de mañana) para pedir la devolución.`,
         url: `/Rodalies/#reclamar-${x.n}-${x.l}`,
