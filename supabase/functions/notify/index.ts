@@ -302,8 +302,11 @@ Deno.serve(async (req) => {
   }
   if (!dry) await sb.from("feed_log").delete().lt("ts", new Date(now - 14 * 864e5).toISOString());
 
+  const { data: subRows } = await sb.from("push_subscriptions").select("user_id");
+  const hasSub = new Set((subRows || []).map((r: A) => r.user_id));
   let sent = 0, total = 0;
   for (const uid of Object.keys(byUser)) {
+    if (!hasSub.has(uid)) continue;
     const keys = [...new Set(byUser[uid].map((m: A) => m.key))] as string[];
     const { data: ex } = await sb.from("notif_log").select("key").eq("user_id", uid).in("key", keys);
     const done = new Set((ex || []).map((r: A) => r.key));
@@ -318,8 +321,9 @@ Deno.serve(async (req) => {
     total += fresh.length;
     if (!fresh.length || dry) continue;
     const top = fresh.slice(0, 5);
-    sent += await sendTo(uid, top);
-    await sb.from("notif_log").insert(fresh.map((m: A) => ({ user_id: uid, key: m.key })));
+    const n = await sendTo(uid, top);
+    sent += n;
+    if (n > 0) await sb.from("notif_log").insert(top.map((m: A) => ({ user_id: uid, key: m.key })));
   }
   if (!dry) await sb.from("notif_log").delete().lt("sent_at", new Date(now - 3 * 864e5).toISOString());
   return Response.json({ date, nowMin: Math.round(nowMin), favs: todayFavs.length, ntu, alerts: alerts.length, pending: total, sent, errs, dry });
