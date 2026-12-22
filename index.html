@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-23 00:58">
+<meta name="app-version" content="2026-12-23 01:12">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -26,7 +26,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=28"></script>
+<script src="i18n.js?v=29"></script>
 <script src="icons.js?v=1" defer></script>
 </head>
 <body>
@@ -147,7 +147,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-23 00:58 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-23 01:12 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -1777,7 +1777,7 @@ function openRefund(){
       '<div class="f" style="margin-top:8px"><label for="rm-l">'+__('Población')+'</label><input id="rm-l" autocomplete="off" maxlength="60"></div>'+
       '<div class="f" style="margin-top:8px"><label for="rm-e">'+__('Correo electrónico')+'</label><input id="rm-e" type="email" autocomplete="off" maxlength="80"></div>'+
       '<div class="row" style="margin-top:8px"><div class="f"><label for="rm-f1">'+__('Anverso del billete o abono')+'</label><input id="rm-f1" type="file" accept="image/*"></div><div class="f"><label for="rm-f2">'+__('Reverso')+'</label><input id="rm-f2" type="file" accept="image/*"></div></div><div id="rm-pv" class="row" style="margin-top:6px"></div>'+
-      '<div id="rm-stat" class="note" style="margin-top:8px;font-weight:650"></div><div class="row" style="margin-top:10px"><button type="button" class="pri" id="rm-sv">'+__('Guardar en este móvil')+'</button><button type="button" id="rm-dl">'+__('Borrar mis datos')+'</button></div></details>'+
+      '<div id="rm-stat" class="note" style="margin-top:8px;font-weight:650"></div><div class="row" style="margin-top:10px"><button type="button" class="pri" id="rm-sv">'+__('Guardar en este móvil')+'</button><button type="button" id="rm-dl">'+__('Borrar mis datos')+'</button></div><div class="row" style="margin-top:8px"><button type="button" id="rm-cp">'+__('Copiar mis datos')+'</button></div></details>'+
     '<a class="pri" id="rf-go" href="https://rodalies.gencat.cat/ca/atencio_al_client/sollicitud-devolucio-xpress" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:14px;padding:14px;border-radius:10px;font-weight:700;text-decoration:none;background:var(--ac);color:var(--on)">'+__('Abrir formulario oficial')+'</a>'+
     '<div class="note" style="margin-top:8px">'+__('Si has guardado tus datos, el marcador también los rellena; si no, escríbelos en el formulario (te ayuda el autorrelleno de Safari). Adjunta siempre las fotos del billete.')+'</div>'+
     '<details style="margin-top:10px"><summary>'+__('Ajustes avanzados: rellenar el formulario con un marcador')+'</summary><ol class="note" style="padding-left:18px;margin:8px 0">'+
@@ -1817,13 +1817,17 @@ function openRefund(){
   if(Object.keys(ME).length)$('rf-me').open=false;
   function mePv(){$('rm-pv').innerHTML=['f1','f2'].filter(function(k){return ME[k]}).map(function(k){return '<img src="'+ME[k]+'" alt="" style="height:64px;border-radius:8px;border:1px solid var(--bd)">'}).join('')}
   function meSave(){try{localStorage.setItem('rod_me',JSON.stringify(ME));return true}catch(e){toast(__('No se han podido guardar.'));return false}}
-  function shrink(f,cb){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var m=1400,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);var q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>1.8e6&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}cb(d)};im.onerror=function(){URL.revokeObjectURL(u)};im.src=u}
+  function shrink(f,cb){var im=new Image(),st=typeof f==='string',u=st?f:URL.createObjectURL(f);im.onload=function(){var m=1000,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(!st)URL.revokeObjectURL(u);var q=.7,d=c.toDataURL('image/jpeg',q);while(d.length>3.2e5&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}cb(d)};im.onerror=function(){if(!st)URL.revokeObjectURL(u)};im.src=u}
   ['f1','f2'].forEach(function(k){$('rm-'+k).onchange=function(){var f=this.files&&this.files[0];if(!f)return;shrink(f,function(d){ME[k]=d;if(meSave()){mePv();meStat();toast(__('Datos guardados en este móvil.'))}else delete ME[k]})}});
   mePv();
   function meCollect(){var o={f1:ME.f1,f2:ME.f2};Object.keys(MF).forEach(function(k){var v=$(MF[k]).value.trim();if(v)o[k]=v});if(!o.f1)delete o.f1;if(!o.f2)delete o.f2;return o}
   function meStat(){var n=Object.keys(MF).filter(function(k){return ME[k]}).length,f=(ME.f1?1:0)+(ME.f2?1:0),el=$('rm-stat');if(el)el.textContent=Object.keys(ME).length?T('Guardado en este móvil: {n} datos y {f} foto(s).',{n:n,f:f}):__('Aún no hay datos guardados.')}
   function meCommit(){var o=meCollect();try{localStorage.setItem('rod_me',JSON.stringify(o));ME=o;meStat();return true}catch(e){return false}}
   meStat();
+  ['f1','f2'].forEach(function(k){if(ME[k]&&ME[k].length>4e5)shrink(ME[k],function(d){ME[k]=d;meSave();mePv()})});
+  $('rm-cp').onclick=function(){meCommit();if(!Object.keys(ME).length){toast(__('Aún no hay datos guardados.'));return}var t='RXP:'+JSON.stringify(ME),kb=Math.round(t.length/1024);
+    var ok=function(){toast(__('Copiado.')+' ('+kb+' KB)')};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,function(){fb(t);ok()});else{fb(t);ok()}};
   $('rm-sv').onclick=function(){toast(meCommit()?__('Datos guardados en este móvil.'):__('No se han podido guardar.'))};
   $('rm-dl').onclick=function(){try{localStorage.removeItem('rod_me')}catch(e){}ME={};Object.keys(MF).forEach(function(k){$(MF[k]).value=''});mePv();meStat();toast(__('Datos borrados.'))};
   $('rf-go').addEventListener('click',function(){
