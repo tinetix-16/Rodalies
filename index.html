@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-22 17:00">
+<meta name="app-version" content="2026-12-22 18:00">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -20,7 +20,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=19"></script>
+<script src="i18n.js?v=20"></script>
 </head>
 <body>
 <style>
@@ -140,7 +140,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 17:00 · estadísticas</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 18:00 · menos avisos</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -1557,11 +1557,11 @@ function renderNotif(){
   if(!flag('push')){b.innerHTML='<p class="note">'+__('Los avisos están desactivados temporalmente.')+'</p>';return}
   var dm=[5,10,15,20];
   b.innerHTML=pushCard().replace('margin:12px 0 0','margin:0')+
-    '<div class="card" style="margin:12px 0 0"><b>'+__('¿Qué avisos quieres recibir?')+'</b><div class="note">'+__('Se aplican a tus favoritos con 🔔. Puedes activar o desactivar cada tipo por separado.')+'</div>'+
+    '<div class="card" style="margin:12px 0 0"><b>'+__('¿Qué avisos quieres recibir?')+'</b><div class="note">'+__('Retrasos, cancelaciones y «ya puedes reclamar» solo se avisan de tus trenes favoritos con 🔔, en los días que elijas y una sola vez por tren. De trayectos y líneas solo recibes incidencias de línea.')+'</div>'+
     '<label class="opt"><input type="checkbox" id="np-d"'+(NP.delays?' checked':'')+'><span>'+__('⏱ Retrasos')+'</span></label>'+
     '<div class="f" style="margin:0 0 6px 30px"><label for="np-m">'+__('Avisar a partir de')+'</label><select id="np-m"'+(NP.delays?'':' disabled')+'>'+dm.map(function(m){return '<option value="'+m+'"'+(m===NP.delay_min?' selected':'')+'>'+m+' min</option>'}).join('')+'</select></div>'+
     '<label class="opt"><input type="checkbox" id="np-c"'+(NP.cancels?' checked':'')+'><span>'+__('🚫 Cancelaciones de trenes')+'</span></label>'+
-    '<label class="opt"><input type="checkbox" id="np-i"'+(NP.incidents?' checked':'')+'><span>'+__('⚠️ Incidencias en tus líneas')+'</span></label>'+
+    '<label class="opt"><input type="checkbox" id="np-i"'+(NP.incidents?' checked':'')+'><span>'+__('⚠️ Incidencias de línea y retrasos generalizados')+'</span></label>'+
     '<label class="opt"><input type="checkbox" id="np-r"'+(NP.claims!==false?' checked':'')+'><span>'+__('💶 Ya puedes reclamar (llegada con 15 min o más de retraso)')+'</span></label></div>'+
     '<div class="card" style="margin:12px 0 0"><label class="opt"><input type="checkbox" id="np-q"'+(NP.qh_on?' checked':'')+'><span><b>'+__('🌙 Solo avisarme en estas franjas')+'</b></span></label>'+
     '<div class="note">'+__('Fuera de ellas no recibirás avisos (no te molestamos).')+'</div>'+

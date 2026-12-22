@@ -1,5 +1,5 @@
-// Avisos push de Rodalies: se ejecuta cada 2 min (pg_cron) y avisa de retrasos, cancelaciones e incidencias
-// en los favoritos de cada usuario. Los secretos (VAPID, clave del cron) viven en la tabla privada app_secrets.
+// Avisos push de Rodalies: se ejecuta cada 2 min (pg_cron). Retrasos, cancelaciones y "ya puedes reclamar" solo de los
+// trenes concretos que el usuario ha configurado (en sus días); de trayectos y líneas solo incidencias de toda la línea. Los secretos (VAPID, clave del cron) viven en la tabla privada app_secrets.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -166,15 +166,18 @@ Deno.serve(async (req) => {
       const per = a.activePeriod || [];
       if (per.length && !per.some((p: A) => (!p.start || +p.start <= nowS) && (!p.end || +p.end >= nowS))) continue;
       const lines = new Set<string>();
+      const trains = new Set<string>();
+      let wide = false;
       for (const ie of a.informedEntity || []) {
         let l: string | null = null;
+        if (ie.trip?.tripId) { const pt = parseTrip(ie.trip.tripId, ie.trip.routeId || ""); if (pt.n) trains.add(pt.n); } else if (ie.routeId) wide = true;
         const rid = ie.routeId || ie.trip?.routeId;
         if (rid) { const r = String(rid).replace(/^\d+T\d+/, ""); if (/^R/.test(r)) l = r; }
         if (!l && ie.trip?.tripId) l = parseTrip(ie.trip.tripId, "").l;
         if (l) lines.add(l);
       }
       const head = tr(a.headerText) || tr(a.descriptionText);
-      if (head && lines.size) alerts.push({ id: String(e.id || head.slice(0, 40)), lines, text: head });
+      if (head && lines.size) alerts.push({ id: String(e.id || head.slice(0, 40)), lines, trains, wide, text: head });
     }
   } catch (e: A) { errs.push(String(e.message || e)); }
 
@@ -195,52 +198,35 @@ Deno.serve(async (req) => {
   const byUser: A = {};
   const push = (uid: string, m: A) => ((byUser[uid] = byUser[uid] || []).push(m));
   const linesOf: A = {};
-  const addLines = (uid: string, ls: string[]) => { const s = (linesOf[uid] = linesOf[uid] || new Set()); ls.forEach((l) => s.add(l)); };
+  const trainsOf: A = {};
+  const addLines = (uid: string, ls: string[], num?: string) => { const s = (linesOf[uid] = linesOf[uid] || new Set()); ls.forEach((l) => s.add(l)); if (num) (trainsOf[uid] = trainsOf[uid] || new Set()).add(String(num)); };
 
   for (const f of todayFavs) {
     const P = pf(f.user_id);
     const md = P.delay_min || 10;
     if (f.kind === "train") {
       for (const x of (byNum[f.train_num] || []).filter((q: A) => !f.line || q.l === f.line)) {
-        addLines(f.user_id, [x.l]);
+        addLines(f.user_id, [x.l], x.n);
         const st = stat(x);
         if (nowMin > x.arr + Math.max(st.d, 0) + 15) continue;
         const nm = `Tren ${x.n} (${x.l}) ${sname(x.p[0][0])} → ${sname(x.p[x.p.length - 1][0])}`;
         if (st.cancel) { if (P.cancels) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|C`, title: "🚫 Tren cancelado", body: `${nm}, ${hh(x.dep)}` }); }
-        else if (st.d >= md && P.delays) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|D${Math.floor(st.d / 10) * 10}`, title: `⏱ Retraso de ${st.d} min`, body: `${nm}, sale a las ${hh(x.dep)}` });
+        else if (st.d >= md && P.delays) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|D`, title: `⏱ Retraso de ${st.d} min`, body: `${nm}, sale a las ${hh(x.dep)}` });
       }
     } else if (f.kind === "route") {
+      // Trayectos: no avisan de retrasos de cada tren (serían decenas al día); solo aportan sus líneas para las incidencias de línea
       const os = new Set(byName[norm(f.origin)] || []), ds = f.dest ? new Set(byName[norm(f.dest)] || []) : null;
-      const found: A[] = [];
       for (const x of list) {
         if (f.line && x.l !== f.line) continue;
         for (let k = 0; k < x.p.length - 1; k++) {
           if (!os.has(x.p[k][0])) continue;
-          let j = -1;
-          if (ds) { for (let q = k + 1; q < x.p.length; q++) if (ds.has(x.p[q][0])) { j = q; break; } if (j < 0) continue; }
-          const t = x.p[k][2];
+          if (ds) { let j = -1; for (let q = k + 1; q < x.p.length; q++) if (ds.has(x.p[q][0])) { j = q; break; } if (j < 0) continue; }
           addLines(f.user_id, [x.l]);
-          const d = delayAt(x, k) ?? 0;
-          if (t + Math.max(d, 0) < nowMin - 2 || t > nowMin + 120) break;
-          const st = stat(x);
-          if (st.cancel) { if (P.cancels) found.push({ key: `${f.id}|${date}|${x.l}|${x.n}|C`, txt: `${hh(t)} cancelado` }); }
-          else if (Math.round(d) >= md && P.delays) found.push({ key: `${f.id}|${date}|${x.l}|${x.n}|D${Math.floor(Math.round(d) / 10) * 10}`, txt: `${hh(t)} con ${Math.round(d)} min de retraso` });
           break;
         }
       }
-      const title = `📍 ${f.label || f.origin + (f.dest ? " → " + f.dest : "")}`;
-      found.forEach((m) => push(f.user_id, { key: m.key, title, body: m.txt }));
     } else if (f.kind === "line") {
       addLines(f.user_id, [f.line]);
-      let nd = 0, mx = 0;
-      for (const x of list) {
-        if (x.l !== f.line) continue;
-        if (x.dep > nowMin + 90 || x.arr < nowMin - 5) continue;
-        const st = stat(x);
-        if (st.cancel) { if (P.cancels) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|C`, title: `🚫 ${f.line}: tren cancelado`, body: `Tren ${x.n}, ${sname(x.p[0][0])} → ${sname(x.p[x.p.length - 1][0])}, ${hh(x.dep)}` }); }
-        else if (st.d >= md && P.delays) { nd++; mx = Math.max(mx, st.d); }
-      }
-      if (nd) push(f.user_id, { key: `${f.id}|${date}|L|${Math.floor(now / 1800e3)}`, title: `⏱ ${f.line}: retrasos`, body: `${nd} tren${nd > 1 ? "es" : ""} con retraso de ${md}+ min (hasta ${mx} min)` });
     }
   }
   // "Ya puedes reclamar": trenes tuyos que llegan con 15 min o más (plazo de 24 h para Devolució Xpress)
@@ -249,20 +235,7 @@ Deno.serve(async (req) => {
     const cands: A[] = [];
     if (f.kind === "train") {
       for (const x of (byNum[f.train_num] || []).filter((q: A) => !f.line || q.l === f.line)) cands.push({ x, j: x.p.length - 1 });
-    } else if (f.kind === "route" && f.dest) {
-      const os = new Set(byName[norm(f.origin)] || []), ds = new Set(byName[norm(f.dest)] || []);
-      for (const x of list) {
-        if (f.line && x.l !== f.line) continue;
-        for (let k = 0; k < x.p.length - 1; k++) {
-          if (!os.has(x.p[k][0])) continue;
-          let j = -1;
-          for (let q = k + 1; q < x.p.length; q++) if (ds.has(x.p[q][0])) { j = q; break; }
-          if (j >= 0) cands.push({ x, j });
-          break;
-        }
-      }
     }
-    let n = 0;
     for (const { x, j } of cands) {
       const st = stat(x);
       if (st.cancel) continue;
@@ -270,7 +243,6 @@ Deno.serve(async (req) => {
       if (d < 15) continue;
       const real = x.p[j][1] + d;
       if (nowMin < real - 3 || nowMin > real + 240) continue;
-      if (f.kind === "route" && n++ >= 1) break;
       push(f.user_id, {
         key: `${f.user_id}|R|${date}|${x.l}|${x.n}`,
         title: "💶 Ya puedes reclamar",
@@ -279,13 +251,38 @@ Deno.serve(async (req) => {
       });
     }
   }
-  // Incidencias de las líneas que usa cada usuario
+  // Incidencias: solo las de toda una línea de tus favoritos, o las de un tren que tengas configurado (nunca las de cualquier tren)
   for (const uid of Object.keys(linesOf)) {
     if (!pf(uid).incidents) continue;
     for (const a of alerts) {
-      if ([...a.lines].some((l: string) => linesOf[uid].has(l))) {
-        push(uid, { key: `A|${a.id}`, title: `⚠️ Incidencia ${[...a.lines].filter((l: string) => linesOf[uid].has(l)).join(", ")}`, body: a.text.slice(0, 220) });
+      const mine = [...a.lines].filter((l: string) => linesOf[uid].has(l));
+      if (a.wide && mine.length) {
+        push(uid, { key: `A|${a.id}`, title: `⚠️ Incidencia ${mine.join(", ")}`, body: a.text.slice(0, 220) });
+      } else if (trainsOf[uid] && [...a.trains].some((n: string) => trainsOf[uid].has(n))) {
+        const n = [...a.trains].find((q: string) => trainsOf[uid].has(q));
+        push(uid, { key: `A|${a.id}`, title: `⚠️ Incidencia en tu tren ${n}`, body: a.text.slice(0, 220) });
       }
+    }
+  }
+
+  // Retraso generalizado: si en una línea de tus favoritos van muy tarde varios trenes a la vez, es una incidencia de línea
+  const wideLate: A = {};
+  const run: A = {};
+  for (const x of list) {
+    if (nowMin < x.dep - 2 || nowMin > x.arr + 10) continue;
+    const st = stat(x);
+    if (st.cancel) continue;
+    const r = (run[x.l] = run[x.l] || { n: 0, late: 0, mx: 0 });
+    r.n++;
+    if (st.d >= 15) { r.late++; r.mx = Math.max(r.mx, st.d); }
+  }
+  for (const l of Object.keys(run)) if (run[l].late >= 4 && run[l].late / run[l].n >= 0.4) wideLate[l] = run[l];
+  for (const uid of Object.keys(linesOf)) {
+    if (!pf(uid).incidents) continue;
+    for (const l of Object.keys(wideLate)) {
+      if (!linesOf[uid].has(l)) continue;
+      const r = wideLate[l];
+      push(uid, { key: `W|${l}|${date}|${Math.floor(now / (3 * 3600e3))}`, title: `⚠️ ${l}: retrasos generalizados`, body: `${r.late} de ${r.n} trenes en circulación van con 15+ min de retraso (hasta ${r.mx} min).` });
     }
   }
 
