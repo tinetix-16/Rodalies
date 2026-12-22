@@ -2,12 +2,18 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-22 21:24">
+<meta name="app-version" content="2026-12-22 21:36">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
-:root{color-scheme:dark;--bg:#0f1216;--card:#181c22;--tx:#eef1f4;--mut:#9aa4b0;--bd:#2a3039;--ac:#ff8a3d;--on:#1a0f08;--late:#ff9b5c;--latebg:#3a2214;--ok:#4cc38a;--wa:#f0a63a;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+:root{color-scheme:dark;--bg:#0f1216;--card:#181c22;--tx:#eef1f4;--mut:#9aa4b0;--bd:#2a3039;--ac:#ff8a3d;--on:#1a0f08;--late:#ff9b5c;--latebg:#3a2214;--ok:#4cc38a;--wa:#f0a63a;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@font-face{font-family:"Space Grotesk";font-weight:500;font-display:swap;src:url(fonts/space-grotesk-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(fonts/space-grotesk-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2")}
+.ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;flex:none}
+.tmk .ic{color:#fff;width:1em;height:1em;vertical-align:0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 "Space Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="leaflet/leaflet.css">
@@ -20,7 +26,8 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=21"></script>
+<script src="i18n.js?v=22"></script>
+<script src="icons.js?v=1" defer></script>
 </head>
 <body>
 <style>
@@ -140,7 +147,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 21:24 · tema Andén</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 21:36 · diseño Andén</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -203,6 +210,15 @@ tr.past td{color:var(--mut);opacity:.55}tr.past .dl,tr.past .ea{opacity:.8;filte
 .es2{color:var(--late);display:block;line-height:1.15}.old{display:block;font-size:.72em;font-weight:400;opacity:.65;line-height:1.1}td.t{white-space:nowrap}
 td.t,th.t,.es2,.old,.dl,.ea,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.dl,.ea{font-size:.78em}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--tx)}.leaflet-bar a{background:var(--card);color:var(--tx);border-color:var(--bd)}.leaflet-control-attribution{background:rgba(15,18,22,.7)!important;color:var(--mut)!important}.leaflet-control-attribution a{color:var(--ac)!important}
+
+.item.rs{display:block;padding:12px 2px}.rs .r1,.rs .r2{display:flex;align-items:center;gap:10px}.rs .r1 .tn{flex:1;font-size:1rem}.rs .r2{margin-top:6px;justify-content:space-between}
+.rs .tms{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-weight:700;font-size:1.25rem}.rs .tms .tt{display:block}.rs .tms .es2{display:block}.rs .ar2{color:var(--mut);font-weight:400;font-size:1rem}
+.rs .rp .cd{font-size:.72rem}.rs .de2{font-size:.82rem;color:var(--mut);margin-top:4px}.big2{font-size:.95rem!important}.rd{margin-left:auto}
+.hd.th{flex-wrap:wrap}.hd.th .st{font-size:.72rem;padding:2px 8px}.hd.th .rd{font-family:var(--mono)}
+.links.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.links.g2 button,.links.g2 a{width:100%;text-align:center;font-weight:650;padding:13px 10px;font-size:.9rem;border-radius:10px}.links.g2 .est{grid-column:1/-1}
+.links button.pri{color:var(--on);border-color:var(--ac)}
+.card{border-radius:10px}.card h2{font-size:1.05rem}
+th{letter-spacing:.04em}td{padding:9px 4px}
 .inl .es2,.inl .old{display:inline;margin:0 2px}
 .tic{display:inline-block;font-size:1.15em}
 .mvrow td{padding:2px 0 6px!important;border:0}.track{position:relative;height:28px;border-bottom:2px dashed var(--ac);overflow:hidden}
@@ -423,7 +439,8 @@ function search(){
   }
   rows.forEach(function(r){
     var x=r.x;
-    h+='<div class="item" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><span class="tm">'+tmc(r.t,delayAt(r.x,r.k))+'</span><span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+'</span><span class="de">→ '+esc(sname(x.d))+(isCancel(x)?' · CANCELADO':'')+(cdHtml(x,r.k,90)?'<br>'+cdHtml(x,r.k,90):'')+'</span><span class="ar">'+(r.j>=0?__('llega ')+hhmm(x.p[r.j][1]):esc(x.n))+'</span></div>';
+    var d0=delayAt(r.x,r.k),d1=r.j>=0?delayAt(r.x,r.j):null,cdh=cdHtml(x,r.k,90);
+    h+='<div class="item rs" data-go="'+esc(x.n)+'|'+esc(x.l)+'" data-k="'+r.k+'" data-j="'+r.j+'"><div class="r1"><span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+'</span><b class="tn">'+__('Tren')+' '+esc(x.n)+'</b><span class="rd">'+(isCancel(x)?'<span class="dl">'+__('CANCELADO')+'</span>':(d0!=null&&Math.round(d0)>=1?'<span class="dl big2">+'+Math.round(d0)+'′</span>':(d0!=null?'<span class="ea big2">'+__('A hora')+'</span>':'')))+'</span></div><div class="r2"><span class="tms"><span class="tt">'+tmc(r.t,d0)+'</span>'+(r.j>=0?'<span class="ar2">→</span><span class="tt">'+tmc(x.p[r.j][1],d1)+'</span>':'')+'</span><span class="rp">'+(cdh||'')+'</span></div><div class="de2">→ '+esc(sname(x.d))+'</div></div>';
   });
   out.innerHTML=h+trH+'</div>';
 }
@@ -468,20 +485,21 @@ function renderTrain(x,k,j){
   }).join('');
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':__('<span class="st">Programado</span>');
   var srcTxt=!pos?'':pos.src==='real'?__('Posición real (GPS)')+(pos.ts?__(' · actualizada a las ')+clock(pos.ts,true):'')+'.':pos.src==='est'?__('Posición estimada: horario más el retraso que indica el feed de Renfe.'):__('Posición según horario, no real. ')+liveWhy(x);
-  return '<div class="card"><div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
+  var dn=isToday()?curDelay(x):null;
+  return '<div class="card"><div class="hd th"><span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+'<span class="rd">'+(dn!=null&&Math.round(dn)>=1?'<span class="dl big2">+'+Math.round(dn)+'′</span>':'')+'</span></div><div class="hd" style="margin-top:6px;gap:6px">'+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
    '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+(cdHtml(x,k)?'<div style="margin-top:8px">'+cdHtml(x,k).replace('class="cd"','class="cd" style="font-size:.95rem;padding:4px 14px"')+'</div>':'')+
    (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">'+srcTxt+'</div>':'')+incidentsHtml(x)+
-   '<details class="tmd" style="margin-top:10px"'+(LV.tmOpen?' open':'')+'><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
-   __('<table><thead><tr><th>Parada</th><th class="t">Llega</th><th class="t">Sale</th><th class="t">Retraso</th></tr></thead><tbody>')+rows+'</tbody></table><div class="est">'+__('♿ = estación accesible (datos del horario oficial).')+'</div>'+
-   '<div class="links">'+
+   '</div><div class="card"><details class="tmd"'+(LV.tmOpen?' open':'')+'><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
+   __('<table><thead><tr><th>Parada</th><th class="t">Llega</th><th class="t">Sale</th><th class="t">Retraso</th></tr></thead><tbody>')+rows+'</tbody></table><div class="est">'+__('♿ = estación accesible (datos del horario oficial).')+'</div></div>'+
+   '<div class="links g2">'+
    (x.prev?'<button type="button" data-go="'+esc(x.prev.t.n)+'|'+esc(x.prev.t.l)+__('">← Tren anterior ')+esc(x.prev.t.n)+'</button>':__('<span class="est">Sin tren anterior estimado en la terminal.</span>'))+
    (x.next?'<button type="button" data-go="'+esc(x.next.t.n)+'|'+esc(x.next.t.l)+__('">Tren siguiente ')+esc(x.next.t.n)+' →</button>':'')+'</div>'+
    (x.prev?__('<div class="est">Anterior (estimado): ')+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?__(' (retraso ')+Math.round(curDelay(x.prev.t))+' min)':'')+__('; este tren sale ')+x.prev.gap+__(' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>'):'')+
    (isAdmin()?__('<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">')+esc(diagStr())+'</pre></details>':'')+
    __('<div class="est">Se actualiza solo cada 10 s · última vez a las ')+clock(Date.now()/1000,true)+(LV.ok?__(' (feed de las ')+clock(LV.ts/1000,true)+')':'')+__('. <button type="button" id="refnow">Actualizar ya</button></div>')+
-    __('<div class="links"><button type="button" data-fav="train">⭐ Añadir a favoritos</button>')+'<button type="button" data-share="'+esc(x.n)+'|'+esc(x.l)+'">'+__('📤 Compartir tren')+'</button><button type="button" data-trip="'+esc(x.n)+'|'+esc(x.l)+'|'+(k>=0?k:0)+'|'+(j>0?j:x.p.length-1)+'">'+__('📍 Compartir mi viaje')+'</button>'+(flag('refund')?__('<button type="button" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button>'):'')+'</div>'+
+    __('<div class="links g2"><button type="button" data-fav="train">⭐ Añadir a favoritos</button>')+'<button type="button" data-share="'+esc(x.n)+'|'+esc(x.l)+'">'+__('📤 Compartir tren')+'</button><button type="button" data-trip="'+esc(x.n)+'|'+esc(x.l)+'|'+(k>=0?k:0)+'|'+(j>0?j:x.p.length-1)+'">'+__('📍 Compartir mi viaje')+'</button>'+(flag('refund')?__('<button type="button" class="pri" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button>'):'')+'</div>'+
    __('<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>')+
-   '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+__('" target="_blank" rel="noopener">Retrasos en retards.cat</a></div></div>');
+   '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+__('" target="_blank" rel="noopener">Retrasos en retards.cat</a></div>');
 }
 function openTrain(num,line,k,j,keep){
   if(!keep)LV.incOpen=false;
