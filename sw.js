@@ -1,5 +1,5 @@
 // Service worker: app sin conexión (caché), avisos push y arranque instalable.
-var CACHE='rodalies-v4';
+var CACHE='rodalies-v5';
 var SHELL=['./','index.html','i18n.js','config.js','vendor/supabase.js','leaflet/leaflet.js','leaflet/leaflet.css',
   'leaflet/images/layers.png','leaflet/images/layers-2x.png','leaflet/images/marker-icon.png','leaflet/images/marker-icon-2x.png','leaflet/images/marker-shadow.png',
   'meta.json','trips.json','patterns.json','manifest.webmanifest','cobre-192.png','cobre-512.png','cobre-180.png'];

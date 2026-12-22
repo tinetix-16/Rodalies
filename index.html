@@ -2,17 +2,17 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-22 18:20">
+<meta name="app-version" content="2026-12-22 21:15">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mut:#5d6672;--bd:#e1e5ea;--ac:#d9480f;--ok:#1a7f4b;--wa:#b26a00}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1216;--card:#181c22;--tx:#eef1f4;--mut:#9aa4b0;--bd:#2a3039;--ac:#ff8a3d;--ok:#4cc38a;--wa:#f0a63a}}
+:root{color-scheme:dark;--bg:#0f1216;--card:#181c22;--tx:#eef1f4;--mut:#9aa4b0;--bd:#2a3039;--ac:#ff8a3d;--on:#1a0f08;--late:#ff9b5c;--latebg:#3a2214;--ok:#4cc38a;--wa:#f0a63a;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="leaflet/leaflet.css">
-<meta name="theme-color" content="#e8590c">
+<meta name="theme-color" content="#0f1216">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="cobre-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,7 +37,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}
 input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
 input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;min-width:0;width:100%}
-button{cursor:pointer;width:auto}button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+button{cursor:pointer;width:auto}button.pri{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .note{font-size:.82rem;color:var(--mut)}
 .warn{border-left:4px solid var(--wa);padding:8px 10px;background:var(--card);border-radius:8px;font-size:.85rem;margin:10px 0}
 details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
@@ -56,7 +56,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 @keyframes dsl{from{transform:translateX(-100%)}}
 #dnav .dh{display:flex;justify-content:space-between;align-items:center;font-size:1.1rem;margin-bottom:8px}
 #dnav button{width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-weight:600}
-#dnav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#dnav button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 #dnav .dh button{width:auto;padding:6px 12px}
 .hero{padding:16px}.hero h2,.card h2{margin:0 0 6px;font-size:1.05rem}
 .bigk{font-size:2rem;font-weight:750;line-height:1.1}.bigk.ok{color:var(--ok)}.bigk.warn{color:var(--wa)}.bigk.bad{color:var(--ac)}
@@ -64,24 +64,24 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .qa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.qa button{width:100%;padding:16px 10px;font-weight:650}
 .sl{position:relative;height:56px;border-radius:99px;background:var(--bd);margin:12px 0 4px;overflow:hidden;user-select:none;-webkit-user-select:none}
 .slt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:48px;font-weight:650;font-size:.9rem;color:var(--mut);text-align:center}
-.slh{position:absolute;left:4px;top:4px;width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;touch-action:none;cursor:grab;box-shadow:0 1px 6px #0006}
+.slh{position:absolute;left:4px;top:4px;width:48px;height:48px;border-radius:50%;background:var(--ac);color:var(--on);display:flex;align-items:center;justify-content:center;font-size:1.4rem;touch-action:none;cursor:grab;box-shadow:0 1px 6px #0006}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:4000;font-weight:600;max-width:90vw;text-align:center}
-.tabs button.on{background:var(--tx);color:var(--bg)}
+.tabs button.on{background:var(--ac);color:var(--on)}
 .mini{padding:6px 10px;font-size:.82rem;border-radius:99px}
 .fv{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd)}.fv:last-child{border-bottom:0}
 .big2{font-size:1.5rem;font-weight:800;line-height:1.2}.prog{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:var(--ac);border-radius:99px;transition:width .6s}
-.cd{display:inline-block;background:rgba(217,72,15,.13);color:var(--ac);font-weight:700;border-radius:999px;padding:2px 10px;font-size:.78rem;white-space:nowrap}
+.cd{display:inline-block;background:var(--latebg);color:var(--ac);font-family:var(--mono);font-weight:700;border-radius:999px;padding:2px 8px;font-size:.7rem;white-space:nowrap;max-width:100%}
 .fgh{margin:14px 0 2px;font-size:.95rem;padding-bottom:4px;border-bottom:2px solid var(--ac)}.fgh .note{font-weight:500}
 .fv .fi{font-size:1.4rem}.fv .ft{flex:1;min-width:0}.fv .ft b{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .fv button{padding:6px 10px;font-size:.85rem}.fv.off{opacity:.55}
-.dchips{display:flex;gap:6px;flex-wrap:wrap}.dchips button{width:42px;height:42px;padding:0;border-radius:50%;font-weight:650}.dchips button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.dchips{display:flex;gap:6px;flex-wrap:wrap}.dchips button{width:42px;height:42px;padding:0;border-radius:50%;font-weight:650}.dchips button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 #sheet{position:fixed;inset:0;z-index:3500;display:flex;align-items:flex-end;justify-content:center}
 #sheet .bg{position:absolute;inset:0;background:#0009}
 #sheet .pn{position:relative;background:var(--card);width:min(100%,560px);max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;animation:sup .2s ease-out}
 @keyframes sup{from{transform:translateY(100%)}}
 .opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0}.opt input{width:auto;margin-top:4px}
 .err{color:var(--ac);font-size:.85rem;margin-top:6px}.okm{color:var(--ok);font-size:.85rem;margin-top:6px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.seg button{width:100%}.seg button.on{background:var(--tx);color:var(--bg)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.seg button{width:100%}.seg button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 </style>
 <div id="topbar"><header>
   <button id="menub" type="button" aria-label="Abrir menú">☰</button>
@@ -105,7 +105,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 
 <main>
   <nav class="tabs"><button id="t-home" class="on" type="button">Inicio</button><button id="t-sched" type="button">Horarios</button><button id="t-map" type="button">Mapa</button></nav>
-  <div class="card" id="offbar" hidden style="background:#fff3cd;color:#664d03;font-weight:600"></div>
+  <div class="card" id="offbar" hidden style="background:#3a2e0d;color:#ffd98a;font-weight:600"></div>
   <div class="card" id="banner" hidden></div>
   <section id="view-home">
     <div class="card hero" id="passcard"></div>
@@ -140,7 +140,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 18:20 · menos avisos</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 21:15 · tema Andén</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -183,12 +183,12 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .st{font-size:.8rem;font-weight:600;border-radius:99px;padding:2px 9px;border:1px solid var(--bd)}
 .st.live{color:var(--ok);border-color:var(--ok)}.st.pend{color:var(--wa);border-color:var(--wa)}
 .item{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd);cursor:pointer}
-.item:last-child{border-bottom:0}.item .tm{font-weight:700;min-width:60px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.item:last-child{border-bottom:0}.item .tm{font-weight:700;min-width:60px;white-space:nowrap;font-variant-numeric:tabular-nums;font-family:var(--mono)}
 .item .de{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item .ar{font-size:.8rem;color:var(--mut);white-space:nowrap}
 table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 th{font-size:.72rem;text-transform:uppercase;color:var(--mut);text-align:left;font-weight:600}
 td,th{padding:6px 4px;border-bottom:1px solid var(--bd)}td.t,th.t{text-align:right}
-tr.past td{color:var(--mut);opacity:.55}tr.past .dl,tr.past .ea{opacity:.8;filter:saturate(.5)}tr.sel td:first-child{font-weight:700}tr.here td{background:rgba(232,89,12,.14);font-weight:700}
+tr.past td{color:var(--mut);opacity:.55}tr.past .dl,tr.past .ea{opacity:.8;filter:saturate(.5)}tr.sel td:first-child{font-weight:700}tr.here td{background:rgba(255,138,61,.16);font-weight:700}
 .pos{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(196,22,28,.08);font-weight:600}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .links a,.links button{font-size:.88rem;text-decoration:none;color:inherit;border:1px solid var(--bd);border-radius:10px;padding:8px 11px;background:var(--card)}
@@ -198,9 +198,11 @@ tr.past td{color:var(--mut);opacity:.55}tr.past .dl,tr.past .ea{opacity:.8;filte
 .ac.has .clr{display:flex}
 .sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:10px;max-height:38vh;overflow:auto;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.28);-webkit-overflow-scrolling:touch}
 .sug div{padding:11px 12px;border-bottom:1px solid var(--bd);cursor:pointer}.sug div:last-child{border-bottom:0}.sug div:active{background:var(--bg)}
-.dl{color:#f59e0b;font-weight:700;font-size:.82em}.ea{color:var(--ok);font-weight:700;font-size:.82em}
+.dl{color:var(--late);font-weight:700;font-size:.82em}.ea{color:var(--ok);font-weight:700;font-size:.82em}
 .st.late{color:var(--wa);border-color:var(--wa)}.st.bad{color:var(--ac);border-color:var(--ac)}.warn.okk{border-left-color:var(--ok)}
-.es2{color:#f59e0b;display:block;line-height:1.15}.old{display:block;font-size:.72em;font-weight:400;opacity:.65;line-height:1.1}td.t{white-space:nowrap}
+.es2{color:var(--late);display:block;line-height:1.15}.old{display:block;font-size:.72em;font-weight:400;opacity:.65;line-height:1.1}td.t{white-space:nowrap}
+td.t,th.t,.es2,.old,.dl,.ea,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.dl,.ea{font-size:.78em}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--tx)}.leaflet-bar a{background:var(--card);color:var(--tx);border-color:var(--bd)}.leaflet-control-attribution{background:rgba(15,18,22,.7)!important;color:var(--mut)!important}.leaflet-control-attribution a{color:var(--ac)!important}
 .inl .es2,.inl .old{display:inline;margin:0 2px}
 .tic{display:inline-block;font-size:1.15em}
 .mvrow td{padding:2px 0 6px!important;border:0}.track{position:relative;height:28px;border-bottom:2px dashed var(--ac);overflow:hidden}
@@ -212,7 +214,7 @@ tr.past td{color:var(--mut);opacity:.55}tr.past .dl,tr.past .ea{opacity:.8;filte
 .tmk{width:30px;height:30px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 1px 6px #000a;line-height:1}
 .tmk.mv{animation:tbob .9s ease-in-out infinite}@keyframes tbob{50%{transform:translateY(-3px) scale(1.08)}}
 .tmk.sel{border-color:#ffd400;width:36px;height:36px;font-size:19px}.tmk.es{border-style:dashed}
-.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;width:auto}.tabs button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;width:auto}.tabs button.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
 .mapbox{position:relative;margin-top:8px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--bg)}
 
 .mapctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}.mapctl button{width:38px;height:38px;padding:0;font-size:1.2rem}
@@ -416,7 +418,7 @@ function search(){
     if(today)tl=tl.filter(function(r){return r.dep+Math.max(delayAt(r.A,r.k)||0,0)>=s.min-2});
     if(tl.length){
       var open=!rows.length;
-      trH='<details class="warn" style="margin-top:10px;background:#eef4ff;color:#12305f"'+(open?' open':'')+'><summary style="font-weight:700;cursor:pointer">'+T('🔁 Con 1 trasbordo ({n})',{n:Math.min(tl.length,8)})+'</summary>'+trfHtml(tl.slice(0,8),s)+'<div class="note">'+__('Mínimo 4 min de margen entre trenes. Mira siempre la hora real en el mapa.')+'</div></details>';
+      trH='<details class="warn" style="margin-top:10px;background:#142338;color:#bcd4ff"'+(open?' open':'')+'><summary style="font-weight:700;cursor:pointer">'+T('🔁 Con 1 trasbordo ({n})',{n:Math.min(tl.length,8)})+'</summary>'+trfHtml(tl.slice(0,8),s)+'<div class="note">'+__('Mínimo 4 min de margen entre trenes. Mira siempre la hora real en el mapa.')+'</div></details>';
     }
   }
   rows.forEach(function(r){
@@ -1378,7 +1380,7 @@ function renderStats(){
     var chart=nb.length?'<div style="display:flex;align-items:flex-end;gap:4px;height:56px;margin-top:6px">'+nb.map(function(t,i){return '<div title="'+t.d+': '+t.n+'" style="flex:1;height:'+Math.max(4,Math.round(t.n/mx*100))+'%;background:var(--ac,#b4572a);opacity:'+(i===nb.length-1?1:.45)+';border-radius:3px"></div>'}).join('')+'</div><div style="display:flex;justify-content:space-between;font-size:11px;opacity:.7;margin-top:3px"><span>hace 7 días</span><span>hoy</span></div>':'';
     var pm={mensual:0,trimestral:0,sin:0};(x.passes||[]).forEach(function(t){pm[t.k]=t.n});
     var lg={es:0,ca:0,en:0};(x.langs||[]).forEach(function(t){lg[t.k]=(lg[t.k]||0)+t.n});
-    var cron='—';if(x.cron_ts){var mins=Math.round((Date.now()-new Date(x.cron_ts))/60000);cron=(x.cron_ok===false?'<span class="dl">con error</span>':'<span style="color:#1a7f37">activo</span>')+' · último hace '+mins+' min'}
+    var cron='—';if(x.cron_ts){var mins=Math.round((Date.now()-new Date(x.cron_ts))/60000);cron=(x.cron_ok===false?'<span class="dl">con error</span>':'<span style="color:var(--ok)">activo</span>')+' · último hace '+mins+' min'}
     b.innerHTML='<div class="note" style="margin:0 0 8px">Solo recuentos, sin nombres ni correos.</div>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
       box('Usuarios',d.users,'+'+d.new7+' esta semana')+
@@ -1390,7 +1392,7 @@ function renderStats(){
       sec('Trenes más guardados',bars(d.top_trains,function(t){return 'Tren '+esc(t.train_num)+(t.line?' ('+esc(t.line)+')':'')},110))+
       sec('Trayectos más guardados',bars(d.top_routes,function(t){return esc(t.origin)+' → '+esc(t.dest||'…')},0))+
       sec('Abonos e idiomas','<div class="note">Mensual '+pm.mensual+' · Trimestral '+pm.trimestral+' · Sin abono '+Math.max(0,d.users-pm.mensual-pm.trimestral)+'</div><div class="note">Español '+(lg.es||0)+' · Català '+(lg.ca||0)+' · English '+(lg.en||0)+'</div><div class="note">⭐ '+d.favs+' favoritos ('+d.favs_notify+' con aviso) · '+(x.with_favs||0)+' usuarios con favoritos</div>')+
-      sec('Salud del servicio','<div class="note">📡 Feed de Renfe: '+(d.feed_errs24?'<span class="dl">'+d.feed_errs24+' fallos en 24 h</span>':'<span style="color:#1a7f37">sin fallos en 24 h</span>')+'</div><div class="note">🔔 Avisos automáticos: '+cron+'</div>'+
+      sec('Salud del servicio','<div class="note">📡 Feed de Renfe: '+(d.feed_errs24?'<span class="dl">'+d.feed_errs24+' fallos en 24 h</span>':'<span style="color:var(--ok)">sin fallos en 24 h</span>')+'</div><div class="note">🔔 Avisos automáticos: '+cron+'</div>'+
         (d.feed_errs&&d.feed_errs.length?'<ul style="margin:4px 0 0 18px;padding:0;font-size:12px">'+d.feed_errs.map(function(t){return '<li>'+new Date(t.ts).toLocaleString(LOC[LANG])+' · '+esc(t.err)+'</li>'}).join('')+'</ul>':''))+
       '<div class="row" style="margin-top:14px"><button type="button" id="st-ref">↻ Actualizar</button></div>';
     $('st-ref').onclick=renderStats;
@@ -1522,7 +1524,7 @@ function applyUpdate(v){
 function checkUpdate(){
   if(navigator.onLine===false)return;
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
-    var m=/<meta name="app-version" content="([^"]+)"/.exec(t||'');if(!m)return;
+    var m=/<meta name="app-version" content="2026-12-22 21:15"]+)"/.exec(t||'');if(!m)return;
     var nv=m[1],cv=curVer();if(!cv||nv===cv){UPD.pend=null;return}
     var tried='';try{tried=sessionStorage.getItem('updTried')||''}catch(e){}
     if(tried===nv)return;
