@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-23 00:25">
+<meta name="app-version" content="2026-12-23 00:41">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -147,7 +147,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-23 00:25 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-23 00:41 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -779,9 +779,21 @@ function liveOf(x){return isToday()?(LV.by[x.l+'|'+x.n]||null):null}
 function isCancel(x){var r=liveOf(x);return !!(r&&r.cancel)}
 function curDelay(x){var r=liveOf(x);return r&&r.cur!=null?r.cur:null}
 function delayAt(x,i){
-  var r=liveOf(x);if(!r||!r.sd)return null;var d=null;
-  for(var q=0;q<=i&&q<x.p.length;q++){var v=r.sd[x.p[q][0]];if(v!=null)d=v}
+  if(!isToday())return null;
+  var r=LV.by[x.l+'|'+x.n]||null,H=LV.hist&&LV.hist[x.l+'|'+x.n];if(!(r&&r.sd)&&!H)return null;
+  var d=null,nm=svc().min;
+  for(var q=0;q<=i&&q<x.p.length;q++){
+    var si=x.p[q][0],v=r&&r.sd?r.sd[si]:null,h=H?H[si]:null;
+    if(h!=null&&(v==null||x.p[q][2]+h<=nm))v=h;/* parada ya pasada: manda el retraso con que pasó */
+    if(v!=null)d=v}
   return d;
+}
+function loadHist(){
+  if(!USER||!CFG.supabaseUrl||!isToday())return;
+  if(LV.histTs&&Date.now()-LV.histTs<60000)return;LV.histTs=Date.now();
+  fetch(CFG.supabaseUrl+'/rest/v1/stop_delays?select=line,train_num,sd&service_date=eq.'+D.day.date,{headers:{apikey:CFG.anonKey}}).then(function(r){return r.ok?r.json():[]}).then(function(rows){
+    var h={};(rows||[]).forEach(function(r){h[r.line+'|'+r.train_num]=r.sd||{}});
+    var ch=JSON.stringify(h)!==JSON.stringify(LV.hist||{});LV.hist=h;if(ch&&typeof afterLive==='function')afterLive()}).catch(function(){})
 }
 function dlay(x,k){var d=delayAt(x,k);if(d==null)return '';d=Math.round(d);return d>=1?' <span class="dl">+'+d+'′</span>':''}
 function posEst(x,na,d){
@@ -995,7 +1007,7 @@ function refreshLive(force){
   if(!D.day)return;
   if(!isToday()){if(Object.keys(LV.by).length||LV.extra.length){LV.by={};LV.extra=[];buildDay(D.day.date)}liveBar();return}
   if(document.hidden&&!force)return;
-  loadAlerts();
+  loadAlerts();loadHist();
   Promise.all([fetchJson(FEED.tu),fetchJson(FEED.vp).catch(function(e){LV.vpErr=String((e&&e.message)||e);return {entity:[]}})]).then(function(a){
     try{applyFeeds(a[0],a[1]);LV.ok=true;LV.err='';LV.ts=Date.now()}catch(e){LV.ok=false;LV.err='Error al interpretar el feed: '+e.message+'.'}
     afterLive();

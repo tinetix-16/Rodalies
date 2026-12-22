@@ -95,7 +95,6 @@ Deno.serve(async (req) => {
   const { data: favs } = await sb.from("favorites").select("*").eq("notify", true);
   const todayFavs = (favs || []).filter((f: A) => !f.days || !f.days.length || f.days.includes(dow));
   const { data: recRows } = await sb.from("recent_trains").select("id,user_id,train_num,line,dest,delay_dest").eq("service_date", date);
-  if (!todayFavs.length && !(recRows || []).length) return Response.json({ favs: 0 });
 
   const { data: prefRows } = await sb.from("notif_prefs").select("*");
   const PR: A = {};
@@ -272,6 +271,39 @@ Deno.serve(async (req) => {
     if (!dry) await sb.from("recent_trains").update({ delay_dest: v }).eq("id", r.id);
     recUpd++;
   }
+  // Historial de retraso por estación SOLO de los trenes que están en Recientes: se guarda el retraso con que pasó por cada parada y no se pisa después (aunque lo recupere)
+  let hUpd = 0;
+  try {
+    const recKeys = new Set<string>();
+    for (const r of recRows || []) for (const q of (byNum[r.train_num] || [])) if (!r.line || q.l === r.line) recKeys.add(q.l + "|" + q.n);
+    const sdate = nowMin < 240 ? new Date(new Date(date + "T12:00:00Z").getTime() - 86400000).toISOString().slice(0, 10) : date;
+    const snow = nowMin < 240 ? nowMin + 1440 : nowMin;
+    const { data: hrows } = await sb.from("stop_delays").select("line,train_num,sd").eq("service_date", sdate);
+    const hm: A = {};
+    for (const r of hrows || []) hm[r.line + "|" + r.train_num] = r.sd || {};
+    const up: A[] = [];
+    for (const k of Object.keys(live)) {
+      if (!recKeys.has(k)) continue;
+      const rec = live[k]; if (!rec || !rec.sd) continue;
+      const i = k.indexOf("|"), l = k.slice(0, i), n = k.slice(i + 1);
+      const x = (byNum[n] || []).find((q: A) => q.l === l); if (!x) continue;
+      const old = hm[k] || {}, nw: A = { ...old };
+      let ch = false;
+      for (const si of Object.keys(rec.sd)) {
+        const r = x.p.find((q: A) => q[0] === +si); if (!r) continue;
+        const v = Math.round(rec.sd[si] * 10) / 10;
+        const passAt = r[2] + v;
+        if (old[si] === undefined || passAt > snow || snow - passAt < 3) { if (old[si] !== v) { nw[si] = v; ch = true; } }
+      }
+      if (ch) up.push({ service_date: sdate, line: l, train_num: n, sd: nw, updated_at: new Date().toISOString() });
+    }
+    if (!dry) {
+      for (let q = 0; q < up.length; q += 200) await sb.from("stop_delays").upsert(up.slice(q, q + 200), { onConflict: "service_date,line,train_num" });
+      const old3 = new Date(new Date(sdate + "T12:00:00Z").getTime() - 3 * 86400000).toISOString().slice(0, 10);
+      await sb.from("stop_delays").delete().lt("service_date", old3);
+    }
+    hUpd = up.length;
+  } catch (e: A) { errs.push("hist:" + String(e.message || e)); }
   // Incidencias: solo las de toda una línea de tus favoritos, o las de un tren que tengas configurado (nunca las de cualquier tren)
   for (const uid of Object.keys(linesOf)) {
     if (!pf(uid).incidents) continue;
@@ -344,5 +376,5 @@ Deno.serve(async (req) => {
     if (n > 0) await sb.from("notif_log").insert(top.map((m: A) => ({ user_id: uid, key: m.key })));
   }
   if (!dry) await sb.from("notif_log").delete().lt("sent_at", new Date(now - 3 * 864e5).toISOString());
-  return Response.json({ date, nowMin: Math.round(nowMin), favs: todayFavs.length, ntu, alerts: alerts.length, pending: total, sent, recUpd, errs, dry });
+  return Response.json({ date, nowMin: Math.round(nowMin), favs: todayFavs.length, ntu, alerts: alerts.length, pending: total, sent, recUpd, hUpd, errs, dry });
 });
