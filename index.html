@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-22 21:51">
+<meta name="app-version" content="2026-12-22 23:18">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -26,7 +26,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=23"></script>
+<script src="i18n.js?v=24"></script>
 <script src="icons.js?v=1" defer></script>
 </head>
 <body>
@@ -147,7 +147,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 21:51 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 23:18 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -1704,7 +1704,7 @@ function authInit(){
 function openRefund(){
   if(!LV.open)return;var op=LV.open,x=(D.day.byNum[op[0]]||[]).filter(function(t){return !op[1]||t.l===op[1]})[0];if(!x)return;
   var n=x.p.length,ko=(op[2]!=null&&op[2]>=0)?op[2]:0,jd=(op[3]!=null&&op[3]>0)?op[3]:n-1;
-  var photos={},sh=document.createElement('div');sh.id='sheet';
+  var sh=document.createElement('div');sh.id='sheet';
   function stopOpts(sel,dep){return x.p.map(function(r,i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(sname(r[0]))+' · '+hhmm(dep?r[2]:r[1])+'</option>'}).join('')}
   sh.innerHTML='<div class="bg"></div><div class="pn"><h2>'+__('🧾 Devolució Xpress')+'</h2>'+
     '<div class="note">'+__('La solicitud debe hacerse al llegar a destino o en las 24 horas siguientes.')+'</div>'+
@@ -1713,22 +1713,13 @@ function openRefund(){
     '<div class="f"><label for="rf-t">'+__('Hora real de llegada')+'</label><input id="rf-t" type="time"></div>'+
     '<div id="rf-st" class="note" style="font-weight:650"></div>'+
     '<h3 style="margin:14px 0 4px;font-size:.95rem">'+__('Datos del viaje (ya rellenados):')+'</h3><div id="rf-data"></div>'+
-    '<h3 style="margin:14px 0 4px;font-size:.95rem">'+__('Tus datos personales (solo en este momento)')+'</h3>'+
-    '<div class="f"><label for="rf-id">'+__('DNI / NIE')+'</label><input id="rf-id" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></div>'+
-    '<div class="f" style="margin-top:8px"><label for="rf-ad">'+__('Dirección')+'</label><input id="rf-ad" autocomplete="off" maxlength="120"></div>'+
-    '<div class="note">'+__('No se guardan: ni en este móvil ni en tu cuenta ni en ningún servidor. Al cerrar esta ventana se borran.')+'</div>'+
-    '<h3 style="margin:14px 0 4px;font-size:.95rem">'+__('Foto del título de viaje')+'</h3>'+
-    '<div class="row"><div class="f"><label>'+__('Anverso')+'</label><input id="rf-p1" type="file" accept="image/*" capture="environment"></div>'+
-    '<div class="f"><label>'+__('Reverso')+'</label><input id="rf-p2" type="file" accept="image/*" capture="environment"></div></div>'+
-    '<div id="rf-pv" class="row" style="margin-top:6px"></div><div class="note">'+__('Las fotos se quedan en tu móvil. Tendrás que adjuntarlas en el formulario oficial.')+'</div>'+
-    '<div class="row" style="margin-top:12px"><button class="pri" id="rf-cp" type="button">'+__('📋 Copiar todos los datos')+'</button></div>'+
-    '<details style="margin-top:12px"><summary><b>'+__('Rellenar el formulario automáticamente')+'</b></summary><ol class="note" style="padding-left:18px;margin:8px 0">'+
-      '<li>'+__('Una sola vez: pulsa «Copiar marcador», crea un marcador en Safari (Compartir → Añadir marcador) y pega el código como su dirección (edítalo en Marcadores).')+'</li>'+
-      '<li>'+__('Cada viaje: pulsa «Abrir formulario oficial» desde aquí y, en el formulario, toca ese marcador.')+'</li>'+
-      '<li>'+__('Rellena el nombre, el DNI y la dirección con el autorrelleno de Safari (la app no los guarda) y adjunta las fotos.')+'</li></ol>'+
-      '<div class="row"><button type="button" id="rf-bm">'+__('Copiar marcador')+'</button><button type="button" id="rf-rx">'+__('Copiar datos del viaje')+'</button></div></details>'+
-    '<div class="row" style="margin-top:8px"><a class="mini" id="rf-go" href="https://rodalies.gencat.cat/ca/atencio_al_client/sollicitud-devolucio-xpress" target="_blank" rel="noopener" style="padding:10px 14px;border:1px solid var(--bd);border-radius:12px;text-decoration:none;color:var(--tx)">'+__('Abrir formulario oficial')+'</a>'+
-    '<button id="rf-sh" type="button" hidden>'+__('📤 Compartir fotos')+'</button><button id="rf-x" type="button">'+__('Cerrar')+'</button></div></div>';
+    '<a class="pri" id="rf-go" href="https://rodalies.gencat.cat/ca/atencio_al_client/sollicitud-devolucio-xpress" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:14px;padding:14px;border-radius:10px;font-weight:700;text-decoration:none;background:var(--ac);color:var(--on)">'+__('Abrir formulario oficial')+'</a>'+
+    '<div class="note" style="margin-top:8px">'+__('En el formulario escribe tu nombre, DNI y dirección (te ayuda el autorrelleno de Safari) y adjunta las fotos del billete. La app no guarda tus datos personales.')+'</div>'+
+    '<details style="margin-top:10px"><summary>'+__('Ajustes avanzados: rellenar el formulario con un marcador')+'</summary><ol class="note" style="padding-left:18px;margin:8px 0">'+
+      '<li>'+__('Una sola vez: toca «Copiar marcador», crea un marcador en Safari y pega el código como su dirección.')+'</li>'+
+      '<li>'+__('Cada viaje: abre el formulario desde aquí y toca ese marcador.')+'</li></ol>'+
+      '<div class="row"><button type="button" id="rf-bm">'+__('Copiar marcador')+'</button></div></details>'+
+    '<div class="row" style="margin-top:12px"><button id="rf-x" type="button">'+__('Cerrar')+'</button></div></div>';
   document.body.appendChild(sh);
   var rows=[],RX={};
   function calc(){
@@ -1756,17 +1747,9 @@ function openRefund(){
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){fb(t);done()});else{fb(t);done()}}
   function fb(t){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
   var BM="javascript:(function(){function nz(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}function get(){var m=/[#&]rx=([^&]+)/.exec(location.hash);if(m)return Promise.resolve(JSON.parse(decodeURIComponent(m[1])));return navigator.clipboard.readText().then(function(t){return JSON.parse(t.replace(/^RX:/,''))})}function ev(e){['input','change','blur'].forEach(function(n){e.dispatchEvent(new Event(n,{bubbles:true}))})}function tx(id,v){var e=document.getElementById(id);if(!e||v==null||v==='')return 0;e.value=v;ev(e);return 1}function sl(id,v){var e=document.getElementById(id);if(!e||!v)return 0;var n=nz(v),k=-1,i;for(i=0;i<e.options.length;i++)if(nz(e.options[i].text)===n){k=i;break}if(k<0)for(i=0;i<e.options.length;i++){var o=nz(e.options[i].text);if(o&&(o.indexOf(n)>=0||n.indexOf(o)>=0)){k=i;break}}if(k<0)return 0;e.selectedIndex=k;ev(e);return 1}get().then(function(d){var f=[];if(!tx('dataInf',d.d))f.push('data');if(!sl('estacioOrigen',d.o))f.push('origen');if(!tx('horaInici',d.h1))f.push('hora de salida');if(!sl('estacioDesti',d.de))f.push('destino');if(!tx('horaArribada',d.h2))f.push('hora de llegada');if(d.t&&!sl('tipusTitol',d.t))f.push('tipo de billete');alert(f.length?'Falta revisar: '+f.join(', ')+'.':'Datos del viaje rellenados. Revísalos y completa tus datos y las fotos.')}).catch(function(){alert('No hay datos del viaje. Abre el formulario desde el botón de la app.')})})();";
-  $('rf-bm').onclick=function(){copy(BM)};$('rf-rx').onclick=function(){copy('RX:'+JSON.stringify(RX))};
+  $('rf-bm').onclick=function(){copy(BM)};
   $('rf-data').onclick=function(e){var b=e.target.closest('[data-cp]');if(b)copy(rows[+b.getAttribute('data-cp')][1])};
-  $('rf-cp').onclick=function(){
-    var t=__('Solicitud de Devolució Xpress – Rodalies')+'\n'+rows.map(function(r){return r[0]+': '+r[1]}).join('\n');
-    var id=$('rf-id').value.trim(),ad=$('rf-ad').value.trim();if(id)t+='\n'+__('DNI / NIE')+': '+id;if(ad)t+='\n'+__('Dirección')+': '+ad;copy(t)};
-  function pv(){var h='';Object.keys(photos).forEach(function(k){h+='<img src="'+photos[k].url+'" alt="" style="height:70px;border-radius:8px;border:1px solid var(--bd)">'});$('rf-pv').innerHTML=h;
-    $('rf-sh').hidden=!(Object.keys(photos).length&&navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}))}
-  function pick(id,k){$(id).onchange=function(){var f=this.files&&this.files[0];if(photos[k])URL.revokeObjectURL(photos[k].url);if(f)photos[k]={f:f,url:URL.createObjectURL(f)};else delete photos[k];pv()}}
-  pick('rf-p1','a');pick('rf-p2','b');
-  $('rf-sh').onclick=function(){var fl=Object.keys(photos).map(function(k){return photos[k].f});navigator.share({files:fl}).catch(function(){})};
-  function close(){Object.keys(photos).forEach(function(k){URL.revokeObjectURL(photos[k].url)});photos={};$('rf-id').value='';$('rf-ad').value='';sh.remove()}
+  function close(){sh.remove()}
   sh.querySelector('.bg').onclick=close;$('rf-x').onclick=close;
 }
 
