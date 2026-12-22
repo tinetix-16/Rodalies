@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-22 16:10">
+<meta name="app-version" content="2026-12-22 17:00">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -98,6 +98,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <button type="button" data-t="pass">🎫 Mi abono</button>
   <button type="button" data-t="acct">👤 Mi cuenta</button>
   <button type="button" data-t="set">⚙️ Ajustes</button>
+  <button type="button" data-t="stats" id="dn-stats" hidden>📊 Estadísticas</button>
   <button type="button" data-t="admin" id="dn-admin" hidden>🛠️ Administración</button>
   <button type="button" data-t="about">ℹ️ Acerca de</button>
 </nav></div>
@@ -133,12 +134,13 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-acct" hidden><div class="card" id="acctbox"></div></section>
   <section id="view-trip" hidden><div class="card" id="tripbox"></div></section>
   <section id="view-notif" hidden><div class="card"><h2>🔔 Notificaciones</h2><div id="notbox"></div></div></section>
+  <section id="view-stats" hidden><div class="card"><h2>📊 Estadísticas</h2><div id="stbox"><div class="note">Cargando…</div></div></div></section>
   <section id="view-admin" hidden><div class="card"><h2>🛠️ Administración</h2><div id="admbox"></div></div></section>
   <section id="view-set" hidden><div class="card"><h2>⚙️ Ajustes</h2><div id="setbox"></div></div></section>
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-21 16:10 · reconexión de avisos</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 17:00 · estadísticas</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -502,11 +504,11 @@ var M={line:'',sel:null,timer:null,map:null,lineLayer:null,trainLayer:null};
 var SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 var REF='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 function setTab(w){
-  if(w==='admin'&&!isAdmin())w='home';
-  ['home','sched','map','pass','fav','acct','set','admin','notif','trip','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
+  if((w==='admin'||w==='stats')&&!isAdmin())w='home';
+  ['home','sched','map','pass','fav','acct','set','admin','stats','notif','trip','about'].forEach(function(k){var v=$('view-'+k);if(v)v.hidden=k!==w;var b=$('t-'+k);if(b)b.classList.toggle('on',k===w)});
   closeDrawer();
   if(w==='home'||w==='pass'||w==='about'||w==='fav'||w==='acct'||w==='set'){renderPass();window.scrollTo(0,0)}
-  if(w==='fav')renderFavs();if(w==='acct')renderAcct();if(w==='set')renderSettings();if(w==='admin'){renderAdmin();window.scrollTo(0,0)}if(w==='notif'){renderNotif();window.scrollTo(0,0)}
+  if(w==='fav')renderFavs();if(w==='acct')renderAcct();if(w==='set')renderSettings();if(w==='admin'){renderAdmin();window.scrollTo(0,0)}if(w==='stats'){renderStats();window.scrollTo(0,0)}if(w==='notif'){renderNotif();window.scrollTo(0,0)}
   if(w==='map'){
     var lf=$('line').value,op=LV.open,ox=null;
     if(op){var c=(D.day.byNum[op[0]]||[]).filter(function(t){return t.l===op[1]})[0];if(c){ox=c;lf=c.l}}
@@ -770,7 +772,7 @@ function livePos(x){
 }
 var ADMIN_EMAIL='tinetix@gmail.com';
 function isAdmin(){return !!(USER&&USER.email&&USER.email.toLowerCase()===ADMIN_EMAIL)}
-function applyAdmin(){var d=$('diag');if(d)d.hidden=!isAdmin();var n=$('dn-admin');if(n)n.hidden=!isAdmin();if(!isAdmin()&&$('view-admin')&&!$('view-admin').hidden)setTab('home')}
+function applyAdmin(){var d=$('diag');if(d)d.hidden=!isAdmin();var n=$('dn-admin');if(n)n.hidden=!isAdmin();var n2=$('dn-stats');if(n2)n2.hidden=!isAdmin();if(!isAdmin()&&(($('view-admin')&&!$('view-admin').hidden)||($('view-stats')&&!$('view-stats').hidden)))setTab('home')}
 function diagStr(){return JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,ruta:['worker','directo','allorigins','codetabs','thingproxy','corsproxy'][LV.route],intentos:LV.tried,conRetraso:LV.nd,sinParadaCoincidente:LV.nd0,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1)}
 function liveWhy(x){
   if(!isToday())return '';
@@ -1358,23 +1360,40 @@ function adminPanel(){
     '<div class="f" style="margin-top:10px"><label for="adm-bt">📣 Aviso para todos (banner en Inicio)</label><input id="adm-bt" maxlength="200" value="'+esc((FLAGS.banner&&FLAGS.banner.text)||'')+'" placeholder="Ej. Obras en la R2 este fin de semana"></div>'+
     '<div class="row" style="margin-top:8px"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div>';
 }
-function renderAdmin(){var b=$('admbox');if(!b)return;b.innerHTML=adminPanel()+'<div class="card" id="adm-st" style="margin:14px 0 0"><b>📊 Panel de uso</b><div class="note">Cargando…</div></div>';adminBind();adminStats()}
-function adminStats(){
-  var b=$('adm-st');if(!b||!SB)return;
-  SB.rpc('admin_stats').then(function(r){
-    if(r.error||!r.data){b.innerHTML='<b>📊 Panel de uso</b><div class="note">No disponible: '+esc(r.error?r.error.message:'')+'</div>';return}
-    var d=r.data;
-    function li(a,f){return a&&a.length?'<ul style="margin:4px 0 0 18px;padding:0">'+a.map(function(x){return '<li>'+f(x)+' · <b>'+x.n+'</b></li>'}).join('')+'</ul>':'<div class="note">—</div>'}
-    b.innerHTML='<b>📊 Panel de uso</b>'+
-      '<div class="note" style="margin-top:6px">👥 <b>'+d.users+'</b> usuarios · '+d.users7+' activos en 7 días · '+d.new7+' nuevos esta semana</div>'+
-      '<div class="note">🔔 '+d.push_users+' usuarios con avisos ('+d.push_devices+' dispositivos)</div>'+
-      '<div class="note">⭐ '+d.favs+' favoritos ('+d.favs_notify+' con aviso)</div>'+
-      '<div class="note">📨 Avisos enviados: <b>'+d.sent24+'</b> en 24 h · '+d.sent3d+' en 3 días</div>'+
-      '<div style="margin-top:8px"><b>Líneas más guardadas</b>'+li(d.top_lines,function(x){return esc(x.line)})+'</div>'+
-      '<div style="margin-top:8px"><b>Trenes más guardados</b>'+li(d.top_trains,function(x){return 'Tren '+esc(x.train_num)+(x.line?' ('+esc(x.line)+')':'')})+'</div>'+
-      '<div style="margin-top:8px"><b>Trayectos más guardados</b>'+li(d.top_routes,function(x){return esc(x.origin)+' → '+esc(x.dest||'…')})+'</div>'+
-      '<div style="margin-top:10px"><b>📡 Feed de Renfe</b> '+(d.feed_errs24?'<span class="dl">'+d.feed_errs24+' fallos en 24 h</span>':'<span style="color:#1a7f37">sin fallos en 24 h</span>')+
-      (d.feed_errs&&d.feed_errs.length?'<ul style="margin:4px 0 0 18px;padding:0">'+d.feed_errs.map(function(x){return '<li>'+new Date(x.ts).toLocaleString(LOC[LANG])+' · '+esc(x.err)+'</li>'}).join('')+'</ul>':'')+'</div>';
+function renderAdmin(){var b=$('admbox');if(!b)return;b.innerHTML=adminPanel();adminBind()}
+function renderStats(){
+  var b=$('stbox');if(!b)return;
+  if(!SB){b.innerHTML='<div class="note">No disponible.</div>';return}
+  b.innerHTML='<div class="note">Cargando…</div>';
+  Promise.all([SB.rpc('admin_stats'),SB.rpc('admin_stats_extra')]).then(function(rs){
+    var r1=rs[0],r2=rs[1];
+    if(r1.error||!r1.data){b.innerHTML='<div class="note">No disponible: '+esc(r1.error?r1.error.message:'')+'</div>';return}
+    var d=r1.data,x=(r2&&r2.data)||{};
+    function box(l,v,s){return '<div style="background:var(--bg,#f4f4f4);border:1px solid var(--bd,#ddd);border-radius:12px;padding:10px 12px"><div class="note" style="margin:0">'+l+'</div><div style="font-size:24px;font-weight:600">'+v+'</div><div class="note" style="margin:0">'+(s||'&nbsp;')+'</div></div>'}
+    function bars(a,f,lab){if(!a||!a.length)return '<div class="note">—</div>';var m=Math.max.apply(null,a.map(function(t){return t.n}))||1;
+      return a.map(function(t){return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><span style="min-width:'+(lab||64)+'px">'+f(t)+'</span><div style="flex:1;height:8px;background:rgba(128,128,128,.2);border-radius:4px"><div style="width:'+Math.round(t.n/m*100)+'%;height:8px;background:var(--ac,#b4572a);border-radius:4px"></div></div><b style="min-width:22px;text-align:right">'+t.n+'</b></div>'}).join('')}
+    function sec(t,h){return '<div style="margin-top:14px"><b>'+t+'</b>'+h+'</div>'}
+    var pct=d.users?Math.round(d.users7/d.users*100):0;
+    var nb=x.new_by_day||[],mx=Math.max.apply(null,nb.map(function(t){return t.n}).concat([1]));
+    var chart=nb.length?'<div style="display:flex;align-items:flex-end;gap:4px;height:56px;margin-top:6px">'+nb.map(function(t,i){return '<div title="'+t.d+': '+t.n+'" style="flex:1;height:'+Math.max(4,Math.round(t.n/mx*100))+'%;background:var(--ac,#b4572a);opacity:'+(i===nb.length-1?1:.45)+';border-radius:3px"></div>'}).join('')+'</div><div style="display:flex;justify-content:space-between;font-size:11px;opacity:.7;margin-top:3px"><span>hace 7 días</span><span>hoy</span></div>':'';
+    var pm={mensual:0,trimestral:0,sin:0};(x.passes||[]).forEach(function(t){pm[t.k]=t.n});
+    var lg={es:0,ca:0,en:0};(x.langs||[]).forEach(function(t){lg[t.k]=(lg[t.k]||0)+t.n});
+    var cron='—';if(x.cron_ts){var mins=Math.round((Date.now()-new Date(x.cron_ts))/60000);cron=(x.cron_ok===false?'<span class="dl">con error</span>':'<span style="color:#1a7f37">activo</span>')+' · último hace '+mins+' min'}
+    b.innerHTML='<div class="note" style="margin:0 0 8px">Solo recuentos, sin nombres ni correos.</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+      box('Usuarios',d.users,'+'+d.new7+' esta semana')+
+      box('Activos 7 días',d.users7,pct+' % del total')+
+      box('Con avisos',d.push_users,d.push_devices+' dispositivos')+
+      box('Avisos enviados',x.sent_today!=null?x.sent_today:d.sent24,'hoy · '+d.sent3d+' en 3 días')+'</div>'+
+      sec('Usuarios nuevos por día',chart)+
+      sec('Líneas más guardadas',bars(d.top_lines,function(t){return esc(t.line)}))+
+      sec('Trenes más guardados',bars(d.top_trains,function(t){return 'Tren '+esc(t.train_num)+(t.line?' ('+esc(t.line)+')':'')},110))+
+      sec('Trayectos más guardados',bars(d.top_routes,function(t){return esc(t.origin)+' → '+esc(t.dest||'…')},0))+
+      sec('Abonos e idiomas','<div class="note">Mensual '+pm.mensual+' · Trimestral '+pm.trimestral+' · Sin abono '+Math.max(0,d.users-pm.mensual-pm.trimestral)+'</div><div class="note">Español '+(lg.es||0)+' · Català '+(lg.ca||0)+' · English '+(lg.en||0)+'</div><div class="note">⭐ '+d.favs+' favoritos ('+d.favs_notify+' con aviso) · '+(x.with_favs||0)+' usuarios con favoritos</div>')+
+      sec('Salud del servicio','<div class="note">📡 Feed de Renfe: '+(d.feed_errs24?'<span class="dl">'+d.feed_errs24+' fallos en 24 h</span>':'<span style="color:#1a7f37">sin fallos en 24 h</span>')+'</div><div class="note">🔔 Avisos automáticos: '+cron+'</div>'+
+        (d.feed_errs&&d.feed_errs.length?'<ul style="margin:4px 0 0 18px;padding:0;font-size:12px">'+d.feed_errs.map(function(t){return '<li>'+new Date(t.ts).toLocaleString(LOC[LANG])+' · '+esc(t.err)+'</li>'}).join('')+'</ul>':''))+
+      '<div class="row" style="margin-top:14px"><button type="button" id="st-ref">↻ Actualizar</button></div>';
+    $('st-ref').onclick=renderStats;
   });
 }
 function adminBind(){
