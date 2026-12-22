@@ -9,6 +9,10 @@ on:
         description: 'Regenerar aunque los datos no estén desfasados'
         type: boolean
         default: false
+      req:
+        description: 'Marca de la petición del panel de administración (no tocar)'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -73,7 +77,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$REQ" ]; then echo "$REQ" > refresh-req.txt; fi
           git add meta.json trips.json patterns.json
+          [ -f refresh-req.txt ] && git add refresh-req.txt || true
           if git diff --cached --quiet; then
             echo "Sin cambios que publicar."
           else
@@ -83,3 +89,4 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ github.token }}
+          REQ: ${{ github.event.inputs.req }}

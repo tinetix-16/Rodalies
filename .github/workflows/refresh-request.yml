@@ -1,0 +1,30 @@
+name: Atender peticiones de actualizacion
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mirar si el administrador ha pedido actualizar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUPA: https://rvcangdcgkjqjctjtpaj.supabase.co
+          ANON: sb_publishable_D1NmE7TPhibnfUpiCoyMeg_yZoB_vFt
+        run: |
+          REQ=$(curl -fsS -H "apikey: $ANON" "$SUPA/rest/v1/app_flags?name=eq.refresh_req&select=enabled,text_value" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d[0]['text_value'] if d and d[0].get('enabled') and d[0].get('text_value') else '')")
+          DONE=$(cat refresh-req.txt 2>/dev/null || true)
+          echo "peticion=[$REQ] atendida=[$DONE]"
+          if [ -n "$REQ" ] && [ "$REQ" != "$DONE" ]; then
+            gh workflow run update-data.yml -f force=true -f req="$REQ"
+            echo "Actualizacion lanzada"
+          fi

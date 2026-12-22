@@ -339,6 +339,17 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Caducidad de horarios: aviso diario a los administradores cuando quedan 7 días o menos
+  let expLeft: number | null = null;
+  try {
+    const lastD = Object.keys(meta.dates).sort().pop() as string;
+    const left = Math.round((new Date(lastD + "T12:00:00Z").getTime() - new Date(date + "T12:00:00Z").getTime()) / 86400000);
+    expLeft = left;
+    if (left <= 7) {
+      const { data: adm2 } = await sb.from("app_admins").select("user_id");
+      for (const a of adm2 || []) push(a.user_id, { key: `E|${lastD}|${date}`, title: "📅 Horarios a punto de caducar", body: `Los horarios llegan hasta el ${lastD.split("-").reverse().join("/")} (${left} días). Revisa la actualización automática o fuérzala desde Administración.`, url: "/Rodalies/" });
+    }
+  } catch (e: A) { errs.push("exp:" + String(e.message || e)); }
   // Vigilancia del feed de Renfe: si deja de responder, se registra y se avisa a los administradores (máx. 1 vez/hora)
   if (!ntu && !errs.length) errs.push("trip_updates sin datos");
   if (errs.length && !dry) {
@@ -376,5 +387,5 @@ Deno.serve(async (req) => {
     if (n > 0) await sb.from("notif_log").insert(top.map((m: A) => ({ user_id: uid, key: m.key })));
   }
   if (!dry) await sb.from("notif_log").delete().lt("sent_at", new Date(now - 3 * 864e5).toISOString());
-  return Response.json({ date, nowMin: Math.round(nowMin), favs: todayFavs.length, ntu, alerts: alerts.length, pending: total, sent, recUpd, hUpd, errs, dry });
+  return Response.json({ date, nowMin: Math.round(nowMin), favs: todayFavs.length, ntu, alerts: alerts.length, pending: total, sent, recUpd, hUpd, expLeft, errs, dry });
 });

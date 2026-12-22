@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-23 01:52">
+<meta name="app-version" content="2026-12-23 02:45">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -25,8 +25,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
+<link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=31"></script>
+<script src="i18n.js?v=32"></script>
 <script src="icons.js?v=1" defer></script>
 </head>
 <body>
@@ -130,8 +132,8 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
       <div class="f" id="p-name-f" style="margin-top:8px"><label for="p-name">Nombre</label><input id="p-name" maxlength="30"></div>
       <div class="f" id="p-days-f" style="margin-top:8px" hidden><label for="p-days">Duración (días)</label><input id="p-days" type="number" min="1" max="400" inputmode="numeric"></div>
       <div class="f" id="p-start-f" style="margin-top:8px"><label for="p-start">Activo desde</label><input id="p-start" type="date"></div>
-      <div class="f" id="p-unl-f" hidden><input type="checkbox" id="p-unl" checked></div>
-      <div hidden><input id="p-trips"><input id="p-used"></div>
+      <div class="f" id="p-unl-f" hidden><input type="checkbox" id="p-unl" aria-label="Sin límite de viajes" checked></div>
+      <div hidden><input id="p-trips" aria-label="Viajes del abono"><input id="p-used" aria-label="Viajes usados"></div>
       <div class="row" style="margin-top:12px"><button class="pri" id="p-save" type="button">Guardar</button></div>
       <div class="note" id="p-info" style="margin-top:8px"></div>
     </div>
@@ -147,7 +149,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-23 01:52 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-23 02:45 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -165,11 +167,11 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
       </div>
       
       <details style="margin-top:10px"><summary>Ya sé el número de tren</summary>
-        <div class="row" style="margin-top:8px"><input id="num" inputmode="numeric" placeholder="Número de tren (ej. 28450)" autocomplete="off" style="flex:1"><button class="pri" id="go" type="button">Buscar</button></div>
+        <div class="row" style="margin-top:8px"><input id="num" aria-label="Número de tren" inputmode="numeric" placeholder="Número de tren (ej. 28450)" autocomplete="off" style="flex:1"><button class="pri" id="go" type="button">Buscar</button></div>
       </details>
     </div>
     <div class="warn" id="livebar">Conectando con el feed de Renfe…</div>
-    <details id="diag" class="note" hidden><summary>Diagnóstico del feed (para depurar)</summary><div style="margin:6px 0"><div class="est">Intermediario propio (Cloudflare Worker), opcional:</div><input id="fpx" placeholder="https://rodalies.TU-USUARIO.workers.dev" style="width:100%;box-sizing:border-box"><button type="button" id="fpxs">Guardar y reintentar</button></div><pre id="diagtxt" style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.72rem"></pre></details>
+    <details id="diag" class="note" hidden><summary>Diagnóstico del feed (para depurar)</summary><div style="margin:6px 0"><div class="est">Intermediario propio (Cloudflare Worker), opcional:</div><input id="fpx" aria-label="Dirección del intermediario" placeholder="https://rodalies.TU-USUARIO.workers.dev" style="width:100%;box-sizing:border-box"><button type="button" id="fpxs">Guardar y reintentar</button></div><pre id="diagtxt" style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.72rem"></pre></details>
     <div id="results"></div>
   </div>
   <div id="detail" hidden></div>
@@ -1427,15 +1429,31 @@ function setFlag(name,on,text){
     FLAGS[name]={enabled:on,text:text!=null?text:(FLAGS[name]&&FLAGS[name].text)||''};applyFlags();renderAdmin();toast('Guardado.');
   });
 }
+var REFDONE=null;
+function ddmmyyyy(d){return d.split('-').reverse().join('/')}
+function schedInfo(){
+  var ds=Object.keys((D.meta&&D.meta.dates)||{}).sort();if(!ds.length)return '';
+  var last=ds[ds.length-1],left=Math.round((new Date(last+'T12:00:00')-new Date(svc().date+'T12:00:00'))/864e5),warn=left<=7;
+  return '<div class="card" style="margin:12px 0 0"><b>📅 Horarios</b><div class="note" style="margin-top:6px">Horarios informados hasta el <b'+(warn?' class="dl"':'')+'>'+ddmmyyyy(last)+'</b> ('+left+' días). Datos generados el '+ddmmyyyy(D.meta.generated||ds[0])+'. Se actualizan solos cada lunes.</div>'+
+    '<div class="note" id="adm-rs" style="font-weight:650">'+refStatus()+'</div>'+
+    '<div class="row" style="margin-top:8px"><button type="button" id="adm-ref">Actualizar horarios ahora</button></div></div>';
+}
+function refStatus(){
+  var q=FLAGS.refresh_req&&FLAGS.refresh_req.enabled&&FLAGS.refresh_req.text;if(!q)return 'Sin peticiones de actualización.';
+  var t=new Date(q).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  if(REFDONE===null)return 'Última petición: '+t+'.';
+  return REFDONE===q?'✅ Petición del '+t+' atendida.':'⏳ Petición del '+t+' pendiente: se atiende en unos 10 min y la web se publica 1–2 min después.';
+}
+function loadRefDone(){fetch('refresh-req.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){REFDONE=(t||'').trim();var e=$('adm-rs');if(e)e.textContent=refStatus()}).catch(function(){})}
 function adminPanel(){
   if(!isAdmin())return '';
   var L=[['push','🔔 Notificaciones push (avisos de retraso e incidencias)'],['recents','🕘 Recientes'],['refund','🧾 Asistente Devolució Xpress'],['routefav','➕ Añadir trayectos favoritos']];
   return '<div class="note">Estos interruptores afectan a todos los usuarios.</div>'+
     L.map(function(x){return '<label class="opt"><input type="checkbox" data-flag="'+x[0]+'"'+(flag(x[0])?' checked':'')+'><span>'+x[1]+'</span></label>'}).join('')+
     '<div class="f" style="margin-top:10px"><label for="adm-bt">📣 Aviso para todos (banner en Inicio)</label><input id="adm-bt" maxlength="200" value="'+esc((FLAGS.banner&&FLAGS.banner.text)||'')+'" placeholder="Ej. Obras en la R2 este fin de semana"></div>'+
-    '<div class="row" style="margin-top:8px"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div>';
+    '<div class="row" style="margin-top:8px"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div>'+schedInfo();
 }
-function renderAdmin(){var b=$('admbox');if(!b)return;b.innerHTML=adminPanel();adminBind()}
+function renderAdmin(){var b=$('admbox');if(!b)return;b.innerHTML=adminPanel();adminBind();loadRefDone()}
 function renderStats(){
   var b=$('stbox');if(!b)return;
   if(!SB){b.innerHTML='<div class="note">No disponible.</div>';return}
@@ -1476,6 +1494,7 @@ function adminBind(){
   var on=$('adm-bon'),off=$('adm-boff');
   if(on)on.onclick=function(){var t=($('adm-bt').value||'').trim();if(!t){toast('Escribe el aviso.');return}setFlag('banner',true,t)};
   if(off)off.onclick=function(){setFlag('banner',false)};
+  var rf=$('adm-ref');if(rf)rf.onclick=function(){if(!confirm('¿Pedir ahora una actualización de los horarios? Tarda unos 10 minutos.'))return;setFlag('refresh_req',true,new Date().toISOString())};
 }
 
 /* ---- Avisos push en este dispositivo ---- */
