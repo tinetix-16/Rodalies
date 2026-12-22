@@ -1,0 +1,37 @@
+name: Inspeccionar datos de Renfe (temporal)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Mirar estatico y tiempo real
+        run: |
+          UA="Mozilla/5.0 (compatible; RodaliesWebBot/1.0)"
+          curl -fsSL -A "$UA" -o z.zip "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip" && mkdir raw && unzip -q -o z.zip -d raw
+          echo "== ficheros"; ls -la raw
+          for f in raw/*.txt; do echo "== $f"; head -2 "$f" | cut -c1-300; done
+          echo "== busqueda en estatico"; grep -ril -E "curt|corto|short|reduc" raw || echo "nada"
+          grep -i -E "curt|corto|reduc" raw/*.txt | head -5 | cut -c1-300 || true
+          for u in vehicle_positions.json trip_updates.json; do
+            echo "== RT $u"; curl -sS -A "$UA" -o rt_$u -w "http %{http_code} %{size_download}\n" "https://gtfsrt.renfe.com/$u" || true
+            head -c 1500 rt_$u; echo
+            echo "-- claves distintas:"; python3 - "$u" <<'PY'
+          import json,sys,collections
+          u=sys.argv[1]
+          try: d=json.load(open('rt_'+u))
+          except Exception as e: print('no json',e); sys.exit()
+          keys=collections.Counter()
+          def walk(o,p=''):
+              if isinstance(o,dict):
+                  for k,v in o.items(): keys[p+'.'+k]+=1; walk(v,p+'.'+k)
+              elif isinstance(o,list):
+                  for v in o[:3]: walk(v,p+'[]')
+          walk(d.get('entity',[])[:50])
+          for k,c in sorted(keys.items()): print(k,c)
+          PY
+            grep -o -i -E "[^\"]{0,40}(curt|corto|short|coach|carriage|composition|cotxe|coche)[^\"]{0,60}" rt_$u | sort | uniq -c | head -10 || true
+          done
