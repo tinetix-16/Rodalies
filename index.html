@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-22 23:40">
+<meta name="app-version" content="2026-12-22 23:45">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -26,7 +26,7 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="config.js?v=20261220c"></script>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=26"></script>
+<script src="i18n.js?v=27"></script>
 <script src="icons.js?v=1" defer></script>
 </head>
 <body>
@@ -147,7 +147,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 23:40 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-22 23:45 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -1791,17 +1791,24 @@ function recordRecent(x,k,j){
   var prev=RECSEEN[key];
   if(prev&&now-prev.t<60000&&prev.d===del)return;
   RECSEEN[key]={t:now,d:del};
-  var row={user_id:USER.id,service_date:D.day.date,train_num:x.n,line:x.l||'',origin:sname(x.p[o][0]),dest:sname(x.p[d][0]),sched_dep:x.p[o][2],sched_arr:x.p[d][1],delay_dest:del,seen_at:new Date().toISOString()};
+  var row={user_id:USER.id,service_date:D.day.date,train_num:x.n,line:x.l||'',origin:sname(x.p[o][0]),dest:sname(x.p[d][0]),sched_dep:x.p[o][2],sched_arr:x.p[d][1],seen_at:new Date().toISOString()};if(del!=null)row.delay_dest=del;
   SB.from('recent_trains').upsert(row,{onConflict:'user_id,service_date,train_num,line'}).then(function(r){
     if(r.error)return;
     var ex=RECENT.filter(function(q){return !(q.service_date===row.service_date&&q.train_num===row.train_num&&q.line===row.line)});
-    RECENT=[row].concat(ex).slice(0,5);renderRecent();
+    var old=RECENT.filter(function(q){return q.service_date===row.service_date&&q.train_num===row.train_num&&q.line===row.line})[0];if(row.delay_dest==null&&old&&old.delay_dest!=null)row.delay_dest=old.delay_dest;RECENT=[row].concat(ex).slice(0,5);renderRecent();
     if(!prev&&ex.length>=4)SB.from('recent_trains').select('id').order('seen_at',{ascending:false}).range(5,200).then(function(q){
       if(q.data&&q.data.length)SB.from('recent_trains').delete().in('id',q.data.map(function(z){return z.id})).then(function(){})});
   });
 }
+function recDelay(r){
+  var v=r.delay_dest;
+  try{if(D.day&&D.day.date===r.service_date){var x=(D.day.byNum[r.train_num]||[]).filter(function(t){return !r.line||t.l===r.line})[0];
+    if(x){var j=x.p.length-1,dn=r.dest;if(dn)for(var q=x.p.length-1;q>0;q--)if(sname(x.p[q][0])===dn){j=q;break}
+      var l=delayAt(x,j);if(l!=null)v=Math.round(l)}}}catch(e){}
+  return v;
+}
 function recRow(r){
-  var dl=r.delay_dest!=null&&r.delay_dest>0?' · '+__('retraso')+' +'+r.delay_dest+' min':'';
+  var dv=recDelay(r),dl=dv==null?' · '+__('sin datos de retraso'):(dv>0?' · '+__('retraso')+' +'+dv+' min':' · '+__('A hora'));
   return '<div class="fv"><span class="fi">🚆</span><div class="ft" data-recent="'+esc(r.service_date+'|'+r.train_num+'|'+r.line)+'" style="cursor:pointer"><b>'+esc(__('Tren')+' '+r.train_num+(r.line?' · '+r.line:''))+'</b>'+
     '<span class="note">'+esc(fdate(r.service_date))+' · '+esc(r.origin||'')+(r.sched_dep!=null?' '+hhmm(r.sched_dep):'')+' → '+esc(r.dest||'')+(r.sched_arr!=null?' '+hhmm(r.sched_arr):'')+esc(dl)+'</span></div></div>';
 }
@@ -1824,7 +1831,7 @@ function openRecent(key){
   var p=key.split('|'),r=RECENT.filter(function(q){return q.service_date===p[0]&&q.train_num===p[1]&&q.line===p[2]})[0];if(!r)return;
   var cur=D.day&&D.day.date===r.service_date&&(D.day.byNum[r.train_num]||[]).some(function(t){return !r.line||t.l===r.line});
   if(cur){setTab('sched');openTrain(r.train_num,r.line||'',null,null);return}
-  var rows=[[__('Fecha'),fdate(r.service_date)],[__('Línea'),r.line||'—'],[__('Nº de tren'),r.train_num],[__('Origen'),(r.origin||'')+(r.sched_dep!=null?' ('+hhmm(r.sched_dep)+')':'')],[__('Destino'),r.dest||''],[__('Hora prevista de llegada'),r.sched_arr!=null?hhmm(r.sched_arr):'—'],[__('Último retraso registrado'),r.delay_dest==null?'—':r.delay_dest+' min'],[__('Consultado'),new Date(r.seen_at).toLocaleString(LOC[LANG],{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})]];
+  var rows=[[__('Fecha'),fdate(r.service_date)],[__('Línea'),r.line||'—'],[__('Nº de tren'),r.train_num],[__('Origen'),(r.origin||'')+(r.sched_dep!=null?' ('+hhmm(r.sched_dep)+')':'')],[__('Destino'),r.dest||''],[__('Hora prevista de llegada'),r.sched_arr!=null?hhmm(r.sched_arr):'—'],[__('Último retraso registrado'),recDelay(r)==null?__('sin datos de retraso'):(recDelay(r)>0?recDelay(r)+' min':__('A hora'))],[__('Consultado'),new Date(r.seen_at).toLocaleString(LOC[LANG],{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})]];
   var sh=document.createElement('div');sh.id='sheet';
   sh.innerHTML='<div class="bg"></div><div class="pn"><h2>'+__('Datos guardados de este tren')+'</h2>'+rows.map(function(q){return '<div class="fv"><div class="ft"><span class="note" style="display:block">'+esc(q[0])+'</span><b>'+esc(q[1])+'</b></div></div>'}).join('')+
     '<div class="row" style="margin-top:12px"><button class="pri" id="rc-cp" type="button">'+__('Copiar datos')+'</button><button id="rc-x" type="button">'+__('Cerrar')+'</button></div></div>';

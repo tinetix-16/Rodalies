@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
 
   const { data: favs } = await sb.from("favorites").select("*").eq("notify", true);
   const todayFavs = (favs || []).filter((f: A) => !f.days || !f.days.length || f.days.includes(dow));
-  const { data: recRows } = await sb.from("recent_trains").select("user_id,train_num,line,dest").eq("service_date", date);
+  const { data: recRows } = await sb.from("recent_trains").select("id,user_id,train_num,line,dest,delay_dest").eq("service_date", date);
   if (!todayFavs.length && !(recRows || []).length) return Response.json({ favs: 0 });
 
   const { data: prefRows } = await sb.from("notif_prefs").select("*");
@@ -257,6 +257,21 @@ Deno.serve(async (req) => {
       });
     }
   }
+  // Recientes de hoy: guardar el retraso en destino que va viendo el servidor (aunque la app esté cerrada); nunca se pisa con "sin dato"
+  let recUpd = 0;
+  for (const r of recRows || []) {
+    const xs = (byNum[r.train_num] || []).filter((q: A) => !r.line || q.l === r.line);
+    const x = xs[0]; if (!x) continue;
+    let j = x.p.length - 1;
+    if (r.dest) { const dn = norm(r.dest); for (let q = x.p.length - 1; q > 0; q--) if (norm(sname(x.p[q][0])) === dn) { j = q; break; } }
+    if (!live[x.l + "|" + x.n]) continue;
+    const dv = delayAt(x, j) ?? stat(x).d;
+    if (dv == null) continue;
+    const v = Math.round(dv);
+    if (v === r.delay_dest) continue;
+    if (!dry) await sb.from("recent_trains").update({ delay_dest: v }).eq("id", r.id);
+    recUpd++;
+  }
   // Incidencias: solo las de toda una línea de tus favoritos, o las de un tren que tengas configurado (nunca las de cualquier tren)
   for (const uid of Object.keys(linesOf)) {
     if (!pf(uid).incidents) continue;
@@ -329,5 +344,5 @@ Deno.serve(async (req) => {
     if (n > 0) await sb.from("notif_log").insert(top.map((m: A) => ({ user_id: uid, key: m.key })));
   }
   if (!dry) await sb.from("notif_log").delete().lt("sent_at", new Date(now - 3 * 864e5).toISOString());
-  return Response.json({ date, nowMin: Math.round(nowMin), favs: todayFavs.length, ntu, alerts: alerts.length, pending: total, sent, errs, dry });
+  return Response.json({ date, nowMin: Math.round(nowMin), favs: todayFavs.length, ntu, alerts: alerts.length, pending: total, sent, recUpd, errs, dry });
 });
