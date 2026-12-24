@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.10 · 2026-12-24 15:51">
+<meta name="app-version" content="v1.11 · 2026-12-24 16:07">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=39"></script>
+<script src="i18n.js?v=40"></script>
 <script src="icons.js?v=5" defer></script>
 </head>
 <body>
@@ -89,6 +89,9 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .opt+.opt{border-top:.5px solid var(--bd)}
 .opt{padding:10px 0;min-height:48px}
 .mt6{margin-top:6px!important}.mt8{margin-top:8px!important}.mt10{margin-top:10px!important}.mt12{margin-top:12px!important}.mt14{margin-top:14px!important}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px}
+.gbtn .gl2{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--tx);color:var(--bg);font-weight:700;font-size:.8rem}
+.orl{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--mut);font-size:.8rem}.orl::before,.orl::after{content:"";flex:1;height:1px;background:var(--bd)}
 .hero{padding:16px}.hero h2,.card h2{margin:0 0 6px;font-size:1.05rem}
 .bigk{font-size:2rem;font-weight:750;line-height:1.1}.bigk.ok{color:var(--ok)}.bigk.warn{color:var(--wa)}.bigk.bad{color:var(--ac)}
 .bar{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}.bar i.warn{background:var(--wa)}.bar i.bad{background:var(--ac)}
@@ -193,7 +196,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.10 · 2026-12-24 15:51 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.11 · 2026-12-24 16:07 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -1233,6 +1236,12 @@ function loadFavs(){
     renderFavs();renderHomeFav();
   });
 }
+function googleGo(link,msg){
+  var red=location.origin+location.pathname,o={provider:'google',options:{redirectTo:red}};
+  var pr=link?SB.auth.linkIdentity(o):SB.auth.signInWithOAuth(o);
+  pr.then(function(r){if(r&&r.error)msg.innerHTML='<div class="err">'+esc(authErr(r.error.message))+'</div>'}).catch(function(e){msg.innerHTML='<div class="err">'+esc(authErr(e&&e.message))+'</div>'});
+}
+function gBtn(id,txt){return '<button type="button" class="gbtn" id="'+id+'"><span class="gl2">G</span>'+txt+'</button>'}
 function renderAcct(){
   var b=$('acctbox');if(!b)return;
   if(!SB){b.innerHTML=__('<h2>👤 Mi cuenta</h2><p class="note">Las cuentas todavía no están activadas en esta web.</p>');return}
@@ -1244,8 +1253,11 @@ function renderAcct(){
     return;
   }
   if(USER){
+    var hasG=(USER.identities||[]).some(function(i){return i.provider==='google'});
     b.innerHTML=__('<h2>👤 Mi cuenta</h2><p>Sesión iniciada como<br><b>')+esc(USER.email||'')+__('</b></p><div class="note">Tus favoritos se guardan en tu cuenta y estarán en cualquier dispositivo donde entres.</div>')+
+      (hasG?'<div class="note mt10">'+__('Google vinculado.')+'</div>':'<div class="mt12">'+gBtn('a-glink',__('Vincular Google'))+'</div><div id="a-gmsg"></div>')+
       __('<div class="row mt12"><button type="button" id="a-chpw">🔑 Cambiar contraseña</button><button type="button" id="a-out">Cerrar sesión</button></div>');
+    if($('a-glink'))$('a-glink').onclick=function(){googleGo(true,$('a-gmsg'))};
     $('a-chpw').onclick=function(){RECOVERY=true;renderAcct()};
     $('a-out').onclick=function(){SB.auth.signOut().then(function(){toast(__('Sesión cerrada.'))})};
     return;
@@ -1255,7 +1267,9 @@ function renderAcct(){
     __('<div class="f"><label for="a-em">Email</label><input id="a-em" type="email" autocomplete="email" inputmode="email" autocapitalize="off"></div>')+
     (rs?'':__('<div class="f mt8"><label for="a-pw">Contraseña')+(up?__(' (mín. 8 caracteres)'):'')+'</label><input id="a-pw" type="password" autocomplete="'+(up?'new-password':'current-password')+'"></div>')+
     '<div class="row mt12"><button class="pri" id="a-go" type="button">'+(rs?__('Enviar enlace'):(up?__('Crear cuenta'):__('Entrar')))+'</button></div><div id="a-msg"></div>'+
-    (up||rs?'':__('<div class="mt10"><button type="button" class="mini" id="a-forgot">¿Has olvidado la contraseña?</button></div>'));
+    (up||rs?'':__('<div class="mt10"><button type="button" class="mini" id="a-forgot">¿Has olvidado la contraseña?</button></div>'))+
+    (rs?'':'<div class="orl"><span>'+__('o')+'</span></div>'+gBtn('a-google',__('Continuar con Google'))+'<div id="a-gmsg"></div>');
+  if($('a-google'))$('a-google').onclick=function(){googleGo(false,$('a-gmsg'))};
   $('a-m-in').onclick=function(){AUTHMODE='in';renderAcct()};$('a-m-up').onclick=function(){AUTHMODE='up';renderAcct()};
   if($('a-forgot'))$('a-forgot').onclick=function(){AUTHMODE='reset';renderAcct()};
   $('a-go').onclick=function(){
