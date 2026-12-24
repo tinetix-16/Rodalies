@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.15 · 2026-12-24 17:16">
+<meta name="app-version" content="v1.16 · 2026-12-24 17:23">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -23,12 +23,12 @@
 <link rel="apple-touch-icon" href="cobre-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="leaflet/leaflet.js"></script>
-<script src="config.js?v=20261220c"></script>
+<script src="leaflet/leaflet.js" defer></script>
+<script src="config.js?v=20261220c" defer></script>
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=43"></script>
+<script src="vendor/supabase.js?v=1" defer></script>
+<script src="i18n.js?v=43" defer></script>
 <script src="icons.js?v=6" defer></script>
 </head>
 <body>
@@ -93,6 +93,10 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .gbtn .gl2{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--tx);color:var(--bg);font-weight:700;font-size:.8rem}
 .orl{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--mut);font-size:.8rem}.orl::before,.orl::after{content:"";flex:1;height:1px;background:var(--bd)}
 #dnav #dn-out{color:#ff6b6b}#dnav #dn-out::after{display:none}#dnav #dn-out .ic:first-child{background:#ff6b6b}
+#skel .sk{display:block;height:12px;border-radius:6px;background:#262c35;margin:10px 0;animation:skp 1.4s ease-in-out infinite}
+@keyframes skp{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#skel .sk{animation:none}}
+#skel~#passcard:empty{display:none}
 .hero{padding:16px}.hero h2,.card h2{margin:0 0 6px;font-size:1.05rem}
 .bigk{font-size:2rem;font-weight:750;line-height:1.1}.bigk.ok{color:var(--ok)}.bigk.warn{color:var(--wa)}.bigk.bad{color:var(--ac)}
 .bar{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}.bar i.warn{background:var(--wa)}.bar i.bad{background:var(--ac)}
@@ -167,6 +171,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <div class="card" id="offbar" hidden style="background:#3a2e0d;color:#ffd98a;font-weight:600"></div>
   <div class="card" id="banner" hidden></div>
   <section id="view-home">
+    <div id="skel" aria-hidden="true"><div class="card"><i class="sk" style="width:38%"></i><i class="sk" style="width:86%"></i><i class="sk" style="width:62%"></i></div><div class="card"><i class="sk" style="width:30%"></i><i class="sk" style="width:90%"></i></div><div class="card"><i class="sk" style="width:34%"></i><i class="sk" style="width:72%"></i></div></div>
     <div class="card hero" id="passcard"></div>
     <div class="qa"><button class="pri" type="button" data-t="sched">🚆 Buscar trenes</button><button type="button" data-t="map">🗺️ Ver mapa</button></div>
     <div class="card" id="homefav" hidden></div>
@@ -200,7 +205,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.15 · 2026-12-24 17:16 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.16 · 2026-12-24 17:23 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -296,7 +301,7 @@ th{letter-spacing:.04em}td{padding:9px 4px}
 .leaflet-container{font:inherit}
 </style>
 <script>
-(function(){
+document.addEventListener('DOMContentLoaded',function(){(function(){
 var D={meta:null,trips:[],pats:{},day:null,names:{},opts:{org:[],dst:[]}},$=function(i){return document.getElementById(i)};
 function hhmm(m){m=Math.round(m);var h=Math.floor(m/60)%24,mm=((m%60)+60)%60;return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -2126,7 +2131,7 @@ $('date').onchange=function(){buildDay($('date').value);updateLists();search();r
 function getJ(u,n){return fetch(u).then(function(r){if(!r.ok)throw new Error(u+' '+r.status);return r.json()}).catch(function(e){if(n<=0)throw e;return new Promise(function(ok){setTimeout(ok,1200)}).then(function(){return getJ(u,n-1)})})}
 var LOADED=false;
 Promise.all([getJ('meta.json',2),getJ('trips.json',2),getJ('patterns.json',2)]).then(function(a){LOADED=true;
-  D.meta=a[0];D.trips=a[1];a[2].forEach(function(p){D.pats[p[0]]=p[1]});
+  var sk=$('skel');if(sk)sk.remove();D.meta=a[0];D.trips=a[1];a[2].forEach(function(p){D.pats[p[0]]=p[1]});
   D.meta.stops.forEach(function(s,i){(D.names[s[1]]=D.names[s[1]]||[]).push(i)});
   var ds=Object.keys(D.meta.dates),t=svc().date,sel=ds.indexOf(t)>=0?t:ds[0];
   D.dates=ds;buildDateSel();
@@ -2136,15 +2141,15 @@ Promise.all([getJ('meta.json',2),getJ('trips.json',2),getJ('patterns.json',2)]).
   $('sub').textContent=subText();
   buildDay(sel);updateLists();search();initMap();setupAC('org');setupAC('dst');startLive();passInit();authInit();
   offlineBar();i18nStatic();if(openSharedFromHash()){i18nStatic();return}routeHash();
-}).catch(function(e){
+}).catch(function(e){var sk0=$('skel');if(sk0)sk0.remove();
   var m=e&&e.message?String(e.message).slice(0,140):'';
   $('sub').innerHTML=esc(__('No se han podido cargar los horarios.'))+(m?'<br><span class="note">'+esc(m)+'</span>':'')+'<br><button type="button" class="mini mt8" id="retry">'+esc(__('Reintentar'))+'</button>';
   $('retry').onclick=function(){location.reload()};
   if(!LOADED&&window.console)console.error(e);
 });
-})();
+})()});
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
-<script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',function(){setTimeout(function(){navigator.serviceWorker.register('sw.js').catch(function(){})},3000)})</script>
 </body>
 </html>
