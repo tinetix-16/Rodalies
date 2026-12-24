@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.3 · 2026-12-24 14:56">
+<meta name="app-version" content="v1.4 · 2026-12-24 15:03">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -164,7 +164,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.3 · 2026-12-24 14:56 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.4 · 2026-12-24 15:03 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -996,7 +996,7 @@ function mountTrainMap(x){
   var slot=document.querySelector('#detail #tm-slot');if(!slot)return;
   var det=slot.parentNode;
   var inc=document.querySelector('#detail details.inc');if(inc)inc.addEventListener('toggle',function(){LV.incOpen=inc.open});
-  det.addEventListener('toggle',function(){LV.tmOpen=det.open;if(det.open)drawTrainMap(x,true)});
+  det.addEventListener('toggle',function(){var was=LV.tmOpen;LV.tmOpen=det.open;if(det.open)drawTrainMap(x,!was)});
   if(det.open)drawTrainMap(x,false);
 }
 function drawTrainMap(x,fit,shared){
