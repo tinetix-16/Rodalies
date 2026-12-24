@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.2 · 2026-12-24 14:35">
+<meta name="app-version" content="v1.3 · 2026-12-24 14:56">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=36"></script>
+<script src="i18n.js?v=37"></script>
 <script src="icons.js?v=3" defer></script>
 </head>
 <body>
@@ -163,10 +163,10 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-install" hidden><div class="card" id="instbox"></div></section>
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
-      <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.2 · 2026-12-24 14:35 · formulario Xpress</p>
+      <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.3 · 2026-12-24 14:56 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
-      <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
+      <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
   </section>
   <div id="view-sched" hidden>
@@ -503,11 +503,11 @@ function renderTrain(x,k,j){
       (mv?__('<tr class="mvrow"><td colspan="4"><div class="track"><span class="movei"><svg class="tside" viewBox="0 0 130 50" width="78" height="30" aria-hidden="true"><path d="M6 8h88c8 0 14 3 20 10l9 11c2 3 3 5 3 9v4c0 3-2 5-5 5H6c-3 0-5-2-5-5V13c0-3 2-5 5-5z" fill="#e8590c"/><path d="M1 34h126v7H1z" fill="#ffd9a6"/><g fill="#2a1a12"><rect x="9" y="14" width="14" height="14" rx="3.5"/><rect x="27" y="14" width="14" height="14" rx="3.5"/><rect x="45" y="14" width="14" height="14" rx="3.5"/><path d="M82 14h14c4 0 7 2 10 6l6 8H82z"/></g><rect x="65" y="12" width="10" height="26" rx="2" fill="#c7480a" stroke="#ffe9c9" stroke-width="1.6"/><rect x="68" y="16" width="4" height="14" rx="1.5" fill="#2a1a12"/><circle cx="124" cy="36" r="2.3" fill="#fff5c2"/><rect x="8" y="42" width="112" height="3" rx="1.5" fill="#4a1d06"/><g fill="#2a1a12"><circle cx="24" cy="45" r="5"/><circle cx="42" cy="45" r="5"/><circle cx="92" cy="45" r="5"/><circle cx="108" cy="45" r="5"/></g><g fill="#c9c9cf"><circle cx="24" cy="45" r="1.8"/><circle cx="42" cy="45" r="1.8"/><circle cx="92" cy="45" r="1.8"/><circle cx="108" cy="45" r="1.8"/></g></svg></span></div><div class="tl">en trayecto hacia ')+esc(sname(x.p[i+1][0]))+'</div></td></tr>':'');
   }).join('');
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':__('<span class="st">Programado</span>');
-  var srcTxt=!pos?'':pos.src==='real'?__('Posición real (GPS)')+(pos.ts?__(' · actualizada a las ')+clock(pos.ts,true):'')+'.':pos.src==='est'?__('Posición estimada: horario más el retraso que indica el feed de Renfe.'):__('Posición según horario, no real. ')+liveWhy(x);
+  var srcTxt=!pos?'':pos.src==='real'?'':pos.src==='est'?__('Posición estimada con el retraso real.'):(liveWhy(x)?liveWhy(x)+' ':'')+__('Posición según horario.');
   var dn=isToday()?curDelay(x):null;
   return '<div class="card">'+gxBanner(x)+'<div class="hd th">'+gxIcon(x)+'<span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+'<span class="rd">'+(dn!=null&&Math.round(dn)>=1?'<span class="dl big2">+'+Math.round(dn)+'′</span>':'')+'</span></div><div class="hd" style="margin-top:6px;gap:6px">'+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
    '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+(cdHtml(x,k)?'<div style="margin-top:8px">'+cdHtml(x,k).replace('class="cd"','class="cd" style="font-size:.95rem;padding:4px 14px"')+'</div>':'')+
-   (pos?'<div class="pos">'+esc(pos.txt)+'</div><div class="est">'+srcTxt+'</div>':'')+incidentsHtml(x)+
+   (pos?'<div class="pos">'+esc(pos.txt)+'</div>'+(srcTxt?'<div class="est">'+srcTxt+'</div>':''):'')+incidentsHtml(x)+
    '</div><div class="card"><details class="tmd"'+(LV.tmOpen?' open':'')+'><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
    __('<table><thead><tr><th>Parada</th><th class="t">Llega</th><th class="t">Sale</th><th class="t">Retraso</th></tr></thead><tbody>')+rows+'</tbody></table><div class="est">'+__('♿ = estación accesible (datos del horario oficial).')+'</div></div>'+
    '<div class="links g2">'+
@@ -515,7 +515,7 @@ function renderTrain(x,k,j){
    (x.next?'<button type="button" data-go="'+esc(x.next.t.n)+'|'+esc(x.next.t.l)+__('">Tren siguiente ')+esc(x.next.t.n)+' →</button>':'')+'</div>'+
    (x.prev?__('<div class="est">Anterior (estimado): ')+esc(x.prev.t.l)+' '+esc(sname(x.prev.t.o))+' '+hhmm(x.prev.t.dep)+' → '+esc(sname(x.prev.t.d))+' '+hhmm(x.prev.t.arr)+(curDelay(x.prev.t)!=null?__(' (retraso ')+Math.round(curDelay(x.prev.t))+' min)':'')+__('; este tren sale ')+x.prev.gap+__(' min después de que llegue. Es una deducción por horario, no un dato oficial.</div>'):'')+
    (isAdmin()?__('<details class="note"><summary>Diagnóstico del feed</summary><pre style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.7rem">')+esc(diagStr())+'</pre></details>':'')+
-   __('<div class="est">Se actualiza solo cada 10 s · última vez a las ')+clock(Date.now()/1000,true)+(LV.ok?__(' (feed de las ')+clock(LV.ts/1000,true)+')':'')+__('. <button type="button" id="refnow">Actualizar ya</button></div>')+
+   __('<div class="est">Actualizado a las ')+clock(LV.ok&&LV.ts?LV.ts/1000:Date.now()/1000)+__(' · <button type="button" id="refnow">Actualizar</button></div>')+
     __('<div class="links g2"><button type="button" data-fav="train">⭐ Añadir a favoritos</button>')+'<button type="button" data-share="'+esc(x.n)+'|'+esc(x.l)+'">'+__('📤 Compartir tren')+'</button><button type="button" data-trip="'+esc(x.n)+'|'+esc(x.l)+'|'+(k>=0?k:0)+'|'+(j>0?j:x.p.length-1)+'">'+__('📍 Compartir mi viaje')+'</button>'+(flag('refund')?__('<button type="button" class="pri" data-refund="1">🧾 Devolució Xpress (retraso +15 min)</button>'):'')+'</div>'+
    __('<div class="links"><a href="https://tiempo-real.renfe.com/" target="_blank" rel="noopener">Mapa oficial Renfe</a>')+
    '<a href="https://www.retards.cat/train/'+encodeURIComponent(x.n)+__('" target="_blank" rel="noopener">Retrasos en retards.cat</a></div>');
@@ -663,15 +663,15 @@ function drawTrains(){
         .on('click',function(){M.sel={n:x.n};drawTrains()}).addTo(M.trainLayer);
     });
   }
-  $('mnote').textContent=today?(T(cnt===1?__('{n} tren en circulación ahora'):__('{n} trenes en circulación ahora'),{n:cnt})+' '+(LV.ok?T('· {r} con GPS real, {e} estimados con el retraso del feed, el resto según horario',{r:nr,e:ne}):'· '+__('según horario'))+__('. ⏸ parado en estación, ➜ en trayecto. Naranja: retraso de 3 min o más. Se actualiza cada 20 s.')):__('El mapa solo muestra trenes en el día de hoy.');
+  $('mnote').textContent=today?(T(cnt===1?__('{n} tren en circulación'):__('{n} trenes en circulación'),{n:cnt})+(LV.ok&&nr?T(' · {r} con GPS',{r:nr}):'')):__('El mapa solo muestra el día de hoy.');
   if(M.focus&&selP&&selP.lat!=null)M.focusPos=[selP.lat,selP.lon];
   if(selX&&selP){
-    var d=selP.d,srcTxt=selP.src==='real'?__('Posición real (GPS)')+(selP.ts?__(' · actualizada a las ')+clock(selP.ts,true):'')+'.':selP.src==='est'?__('Posición estimada con el retraso del feed.'):__('Posición según horario, no real.');
+    var d=selP.d,srcTxt=selP.src==='real'?'':selP.src==='est'?__('Posición estimada con el retraso real.'):__('Posición según horario.');
     $('mpick').innerHTML='<div class="card" style="margin:10px 0 0"><div class="hd">'+gxIcon(selX)+'<span class="badge" style="background:'+c+'">'+esc(selX.l)+__('</span><span class="big">Tren ')+esc(selX.n)+'</span><span class="st '+(selP.k||'')+'">'+selP.st+'</span></div>'+
       '<div style="margin-top:4px">'+esc(sname(selX.o))+' '+hhmm(selX.dep)+' → '+esc(sname(selX.d))+' '+hhmm(selX.arr)+'</div><div class="pos">'+esc(selP.txt)+'</div>'+
       '<div class="links"><button type="button" data-go="'+esc(selX.n)+'|'+esc(selX.l)+__('">Ver ficha y paradas</button>')+
       '<a href="https://www.google.com/maps?q='+selP.lat.toFixed(5)+','+selP.lon.toFixed(5)+__('" target="_blank" rel="noopener">Ver posición en Google Maps</a></div>')+
-      '<div class="est">'+srcTxt+'</div></div>';
+      (srcTxt?'<div class="est">'+srcTxt+'</div>':'')+'</div>';
   }else $('mpick').innerHTML=today&&cnt?__('<div class="est">Toca un tren para ver su información.</div>'):'';
 }
 function initMap(){
@@ -880,7 +880,7 @@ function livePos(x){
   else if(out.state==='done'){out.st=__('Finalizado');out.k=''}
   else{
     var late=d!=null&&d>=3;
-    out.st=__('En circulación')+(d!=null?(late?' · +'+Math.round(d)+' min':__(' · en hora')):(out.src==='real'?'':__(' (según horario)')));
+    out.st=__('En circulación')+(d!=null?(late?' · +'+Math.round(d)+' min':__(' · en hora')):'');
     out.k=late?'late':'live';
   }
   return out;
@@ -891,17 +891,17 @@ function applyAdmin(){var d=$('diag');if(d){var ac=$('view-admin');if(ac&&d.pare
 function diagStr(){return JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,ruta:['worker','directo','allorigins','codetabs','thingproxy','corsproxy'][LV.route],intentos:LV.tried,conRetraso:LV.nd,sinParadaCoincidente:LV.nd0,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1)}
 function liveWhy(x){
   if(!isToday())return '';
-  if(!LV.ts&&!LV.err)return __('Conectando con el feed de Renfe…');
-  if(!LV.ok)return __('No se pudo leer el feed de Renfe: ')+__e(LV.err||"sin respuesta")+'.';
+  if(!LV.ts&&!LV.err)return __('Conectando…');
+  if(!LV.ok)return __('Sin conexión con Renfe ahora.');
   var r=liveOf(x);
-  if(!r)return __('El feed de Renfe se ha leído (')+LV.ntu+__(' trenes, ')+LV.matched+__(' emparejados con el horario) pero no incluye el tren ')+x.n+__(' en este momento.');
-  return __('El feed incluye este tren pero sin una hora de paso que coincida con sus paradas.');
+  if(!r)return __('Sin datos en directo de este tren.');
+  return __('Sin hora de paso en el feed.');
 }
 function liveBar(){
   var b=$('livebar');
   if(!isToday()){b.className='warn';b.textContent=__('El tiempo real solo se aplica al día de hoy.')}
   else if(LV.ok){b.className='warn okk';b.innerHTML=__('<b>Tiempo real activo</b>')+(LV.route===0?__(' (vía tu Worker)'):(LV.route>1?__(' (vía pasarela CORS)'):''))+__(' · actualizado a las ')+clock(LV.ts/1000,true)+' · '+LV.matched+__(' trenes con datos de retraso · ')+LV.vpm+__(' con posición GPS')}
-  else{b.className='warn';b.innerHTML=__('<b>Sin datos en vivo</b>: ')+esc(__e(LV.err||'conectando…'))+__(' Se muestran los horarios y posiciones según horario.')}
+  else{b.className='warn';b.innerHTML=__('<b>Sin datos en directo.</b> Se muestran los horarios.')}
   var hl=$('homelive');if(hl){hl.className=b.className;hl.innerHTML=b.innerHTML}
   var hideOk=isToday()&&LV.ok;b.style.display=hideOk?'none':'';if(hl)hl.style.display=hideOk?'none':'';
   $('diagtxt').textContent=diagStr();
@@ -1285,7 +1285,7 @@ function renderFavs(){
   if(!USER){b.innerHTML=__('<p class="note">Entra en tu cuenta para guardar trenes, trayectos y líneas favoritas.</p><button class="pri" type="button" data-t="acct">Entrar o crear cuenta</button>');return}
   if(FAVERR){b.innerHTML=__('<div class="err">No se pudieron cargar los favoritos: ')+esc(FAVERR)+'</div>';return}
   var addBtn=flag('routefav')?'<div class="row" style="margin:0 0 8px"><button class="pri" type="button" id="fav-addroute">'+__('➕ Añadir trayecto')+'</button></div>':'';
-  if(!FAVS.length){b.innerHTML=addBtn+__('<p class="note">Aún no tienes favoritos. Busca un tren o un trayecto y pulsa ⭐ para guardarlo. Puedes elegir en qué días de la semana lo coges.</p><button type="button" data-t="sched">Buscar trenes</button><div id="favrecent"></div>');if($('fav-addroute'))$('fav-addroute').onclick=openRouteFav;renderRecent();return}
+  if(!FAVS.length){b.innerHTML=addBtn+__('<p class="note">Aún no tienes favoritos. Pulsa ⭐ en un tren o trayecto para guardarlo.</p><button type="button" data-t="sched">Buscar trenes</button><div id="favrecent"></div>');if($('fav-addroute'))$('fav-addroute').onclick=openRouteFav;renderRecent();return}
   var arr=FAVS.slice().sort(function(a,b){return (favToday(b)?1:0)-(favToday(a)?1:0)});
   function row(f){
     return '<div class="fv'+(favToday(f)?'':' off')+'"><span class="fi">'+favIcon(f)+'</span><div class="ft" data-favopen="'+f.id+'" style="cursor:pointer"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+esc(subOf(f))+'</span></div>'+
@@ -1547,14 +1547,14 @@ function pushRender(){
   var st=$('push-st'),bt=$('push-btns');if(!st||!bt)return;
   var isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   if(!pushSupported()){
-    st.textContent=isIOS&&!standalone?__('En iPhone, para recibir avisos instala la web: pulsa Compartir y «Añadir a pantalla de inicio», y ábrela desde ese icono.'):__('Este navegador no admite avisos push.');
+    st.textContent=isIOS&&!standalone?__('En iPhone, instala la app para recibir avisos (☰ → Instalar la app).'):__('Este navegador no admite avisos push.');
     bt.innerHTML='';return;
   }
   if(!CFG.vapidPublicKey){st.textContent=__('Los avisos aún no están configurados.');bt.innerHTML='';return}
   if(Notification.permission==='denied'){st.textContent=__('Has bloqueado las notificaciones para esta web. Actívalas en los ajustes del dispositivo.');bt.innerHTML='';return}
   navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
     if(sub){
-      st.textContent=__('Avisos activados en este dispositivo. Elige abajo qué tipos de aviso quieres recibir; solo se envían para tus favoritos con 🔔.');
+      st.textContent=__('Avisos activados. Elige abajo cuáles recibir.');
       bt.innerHTML='<button type="button" id="push-test">'+__('Probar aviso')+'</button><button type="button" id="push-off">'+__('Desactivar')+'</button>';
       $('push-off').onclick=pushOff;$('push-test').onclick=pushTest;
     }else{
@@ -1780,7 +1780,7 @@ function renderNotif(){
   if(!flag('push')){b.innerHTML='<p class="note">'+__('Los avisos están desactivados temporalmente.')+'</p>';return}
   var dm=[5,10,15,20];
   b.innerHTML=pushCard().replace('margin:12px 0 0','margin:0')+
-    '<div class="card" style="margin:12px 0 0"><b>'+__('¿Qué avisos quieres recibir?')+'</b><div class="note">'+__('Retrasos, cancelaciones y «ya puedes reclamar» solo se avisan de tus trenes favoritos con 🔔, en los días que elijas y una sola vez por tren. De trayectos y líneas solo recibes incidencias de línea.')+'</div>'+
+    '<div class="card" style="margin:12px 0 0"><b>'+__('¿Qué avisos quieres recibir?')+'</b><div class="note">'+__('Avisamos de tus trenes favoritos 🔔, en los días elegidos y una vez por tren. De trayectos y líneas, solo incidencias.')+'</div>'+
     '<label class="opt"><input type="checkbox" id="np-d"'+(NP.delays?' checked':'')+'><span>'+__('⏱ Retrasos de tus trenes favoritos')+'</span></label>'+
     '<div class="f" style="margin:0 0 6px 30px"><label for="np-m">'+__('Avisar si el retraso es de')+'</label><select id="np-m"'+(NP.delays?'':' disabled')+'>'+dm.map(function(m){return '<option value="'+m+'"'+(m===NP.delay_min?' selected':'')+'>'+m+' min</option>'}).join('')+'</select></div>'+
     '<label class="opt"><input type="checkbox" id="np-c"'+(NP.cancels?' checked':'')+'><span>'+__('🚫 Cancelaciones de trenes')+'</span></label>'+
@@ -1917,7 +1917,7 @@ function openRefund(){
     '<div id="rf-st" class="note" style="font-weight:650"></div>'+
     '<h3 style="margin:14px 0 4px;font-size:.95rem">'+__('Datos del viaje (ya rellenados):')+'</h3><div id="rf-data"></div>'+
     '<details id="rf-me" style="margin-top:14px"><summary><b>'+__('👤 Mis datos (solo en este móvil)')+'</b></summary>'+
-      '<div class="note" style="margin:8px 0">'+__('Se guardan solo en este móvil: no van a tu cuenta ni a ningún servidor. Al abrir el formulario viajan en la dirección (solo dentro de tu móvil) para que el marcador los ponga.')+'</div>'+
+      '<div class="note" style="margin:8px 0">'+__('Se guardan solo en este móvil, no en tu cuenta. Al abrir el formulario viajan en la dirección, solo dentro de tu móvil.')+'</div>'+
       '<div class="row"><div class="f"><label for="rm-n">'+__('Nombre')+'</label><input id="rm-n" autocomplete="off"></div><div class="f"><label for="rm-c">'+__('Apellidos')+'</label><input id="rm-c" autocomplete="off"></div></div>'+
       '<div class="f" style="margin-top:8px"><label for="rm-i">'+__('DNI / NIE')+'</label><input id="rm-i" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></div>'+
       '<div class="f" style="margin-top:8px"><label for="rm-a">'+__('Dirección')+'</label><input id="rm-a" autocomplete="off" maxlength="120"></div>'+
@@ -1926,9 +1926,9 @@ function openRefund(){
       '<div class="f" style="margin-top:8px"><label for="rm-e">'+__('Correo electrónico')+'</label><input id="rm-e" type="email" autocomplete="off" maxlength="80"></div>'+
       '<div id="rm-stat" class="note" style="margin-top:8px;font-weight:650"></div><div class="row" style="margin-top:10px"><button type="button" class="pri" id="rm-sv">'+__('Guardar en este móvil')+'</button><button type="button" id="rm-dl">'+__('Borrar mis datos')+'</button></div></details>'+
     '<a class="pri" id="rf-go" href="https://rodalies.gencat.cat/ca/atencio_al_client/sollicitud-devolucio-xpress" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:14px;padding:14px;border-radius:10px;font-weight:700;text-decoration:none;background:var(--ac);color:var(--on)">'+__('Abrir formulario oficial')+'</a>'+
-    '<div class="note" style="margin-top:8px">'+__('Si has guardado tus datos, el marcador también los rellena; si no, escríbelos en el formulario (te ayuda el autorrelleno de Safari). Adjunta siempre las fotos del billete.')+'</div>'+
+    '<div class="note" style="margin-top:8px">'+__('Si guardaste tus datos, el marcador también los rellena. Adjunta tú las fotos del billete.')+'</div>'+
     '<details style="margin-top:10px"><summary>'+__('Ajustes avanzados: rellenar el formulario con un marcador')+'</summary><ol class="note" style="padding-left:18px;margin:8px 0">'+
-      '<li>'+__('Una sola vez: toca «Copiar marcador», crea un marcador en Safari y pega el código como su dirección.')+'</li>'+
+      '<li>'+__('Una vez: toca «Copiar marcador», crea un marcador en Safari y pega el código como dirección.')+'</li>'+
       '<li>'+__('Cada viaje: abre el formulario desde aquí y toca ese marcador.')+'</li></ol>'+
       '<div class="row"><button type="button" id="rf-bm">'+__('Copiar marcador')+'</button></div></details>'+
     '<div class="row" style="margin-top:12px"><button id="rf-x" type="button">'+__('Cerrar')+'</button></div></div>';
