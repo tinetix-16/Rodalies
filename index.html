@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.7 · 2026-12-24 15:17">
+<meta name="app-version" content="v1.8 · 2026-12-24 15:17">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -194,7 +194,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.7 · 2026-12-24 15:17 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.8 · 2026-12-24 15:17 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -262,6 +262,7 @@ td.t,th.t,.es2,.old,.dl,.ea,.mono{font-family:var(--mono);font-variant-numeric:t
 .item.rs{display:block;padding:12px 2px}.rs .r1,.rs .r2{display:flex;align-items:center;gap:10px}.rs .r1 .tn{flex:1;font-size:1rem}.rs .r2{margin-top:6px;justify-content:space-between}
 .rs .tms{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-weight:700;font-size:1.25rem}.rs .tms .tt{display:block}.rs .tms .es2{display:block}.rs .ar2{color:var(--mut);font-weight:400;font-size:1rem}
 .rs .rp .cd{font-size:.72rem}.rs .de2{font-size:.82rem;color:var(--mut);margin-top:4px}.big2{font-size:.95rem!important}.rd{margin-left:auto}
+.hd.th+.hd .st{font-size:.72rem;padding:2px 8px}.hd.th+.hd .st .ic{width:1em;height:1em;vertical-align:-.15em}
 .hd.th{flex-wrap:wrap}.hd.th .st{font-size:.72rem;padding:2px 8px}.hd.th .rd{font-family:var(--mono)}
 .links.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.links.g2 button,.links.g2 a{width:100%;text-align:center;font-weight:650;padding:13px 10px;font-size:.9rem;border-radius:10px}.links.g2 .est{grid-column:1/-1}
 .links button.pri,.links a.pri,.row button.pri,#sheet button.pri{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
@@ -535,7 +536,7 @@ function renderTrain(x,k,j){
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':__('<span class="st">Programado</span>');
   var srcTxt=!pos?'':pos.src==='real'?'':pos.src==='est'?__('Posición estimada con el retraso real.'):(liveWhy(x)?liveWhy(x)+' ':'')+__('Posición según horario.');
   var dn=isToday()?curDelay(x):null;
-  return '<div class="card"><div class="hd th">'+gxIcon(x,true)+'<span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+'<span class="rd">'+(dn!=null&&Math.round(dn)>=1?'<span class="dl big2">+'+Math.round(dn)+'′</span>':'')+'</span></div><div class="hd" style="margin-top:6px;gap:6px">'+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
+  return '<div class="card"><div class="hd th">'+gxIcon(x,true)+'<span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+__('</span><span class="big">Tren ')+esc(x.n)+'</span><span class="rd">'+(dn!=null&&Math.round(dn)>=1?'<span class="dl big2">+'+Math.round(dn)+'′</span>':'')+'</span></div><div class="hd" style="margin-top:6px;gap:6px;flex-wrap:wrap">'+st+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
    '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+(cdHtml(x,k)?'<div style="margin-top:8px">'+cdHtml(x,k).replace('class="cd"','class="cd" style="font-size:.95rem;padding:4px 14px"')+'</div>':'')+
    (pos?'<div class="pos">'+esc(pos.txt)+'</div>'+(srcTxt?'<div class="est">'+srcTxt+'</div>':''):'')+incidentsHtml(x)+
    '</div><div class="card"><details class="tmd"'+(LV.tmOpen?' open':'')+'><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
