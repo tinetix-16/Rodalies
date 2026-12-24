@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v2 · 2026-12-24 14:16">
+<meta name="app-version" content="v3 · 2026-12-24 14:33">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -164,7 +164,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v2 · 2026-12-24 14:16 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v3 · 2026-12-24 14:33 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -887,7 +887,7 @@ function livePos(x){
 }
 var ADMIN_EMAIL='tinetix@gmail.com';
 function isAdmin(){return !!(USER&&USER.email&&USER.email.toLowerCase()===ADMIN_EMAIL)}
-function applyAdmin(){var d=$('diag');if(d)d.hidden=!isAdmin();var n=$('dn-admin');if(n)n.hidden=!isAdmin();var n2=$('dn-stats');if(n2)n2.hidden=!isAdmin();if(!isAdmin()&&(($('view-admin')&&!$('view-admin').hidden)||($('view-stats')&&!$('view-stats').hidden)))setTab('home')}
+function applyAdmin(){var d=$('diag');if(d){var ac=$('view-admin');if(ac&&d.parentNode!==ac.firstElementChild)ac.firstElementChild.appendChild(d);d.hidden=!isAdmin()}var n=$('dn-admin');if(n)n.hidden=!isAdmin();var n2=$('dn-stats');if(n2)n2.hidden=!isAdmin();if(!isAdmin()&&(($('view-admin')&&!$('view-admin').hidden)||($('view-stats')&&!$('view-stats').hidden)))setTab('home')}
 function diagStr(){return JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,ruta:['worker','directo','allorigins','codetabs','thingproxy','corsproxy'][LV.route],intentos:LV.tried,conRetraso:LV.nd,sinParadaCoincidente:LV.nd0,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1)}
 function liveWhy(x){
   if(!isToday())return '';
@@ -903,6 +903,7 @@ function liveBar(){
   else if(LV.ok){b.className='warn okk';b.innerHTML=__('<b>Tiempo real activo</b>')+(LV.route===0?__(' (vía tu Worker)'):(LV.route>1?__(' (vía pasarela CORS)'):''))+__(' · actualizado a las ')+clock(LV.ts/1000,true)+' · '+LV.matched+__(' trenes con datos de retraso · ')+LV.vpm+__(' con posición GPS')}
   else{b.className='warn';b.innerHTML=__('<b>Sin datos en vivo</b>: ')+esc(__e(LV.err||'conectando…'))+__(' Se muestran los horarios y posiciones según horario.')}
   var hl=$('homelive');if(hl){hl.className=b.className;hl.innerHTML=b.innerHTML}
+  var hideOk=isToday()&&LV.ok;b.style.display=hideOk?'none':'';if(hl)hl.style.display=hideOk?'none':'';
   $('diagtxt').textContent=diagStr();
 }
 
