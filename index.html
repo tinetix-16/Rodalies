@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.8 · 2026-12-24 15:17">
+<meta name="app-version" content="v1.9 · 2026-12-24 15:20">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -73,12 +73,12 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 #dnav .dg button{position:relative;display:block;width:100%;border:0;border-radius:0;background:transparent;color:var(--tx);padding:12px 34px 12px 54px;min-height:50px;font-weight:500;font-size:.98rem;text-align:left}
 #dnav .dg button+button{border-top:.5px solid var(--bd)}
 #dnav .dg button:active,#dnav .dg button.on{background:#ffffff14;color:var(--tx)}
-#dnav .dg button::before{content:"";position:absolute;left:14px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:7px;background:var(--cc,#8e8e93)}
+#dnav .dg button::before{content:"";position:absolute;left:14px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:7px;background:transparent}
 #dnav .dg button::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-5px;border:solid #636366;border-width:2px 2px 0 0;transform:rotate(45deg)}
-#dnav .dg button .ic:first-child{position:absolute;left:14px;top:50%;width:28px;height:28px;margin-top:-14px;background:#fff;-webkit-mask-size:17px;mask-size:17px;-webkit-mask-position:center;mask-position:center}
-#dnav button[data-t=home]{--cc:#ff7a1a}#dnav button[data-t=sched]{--cc:#30a46c}#dnav button[data-t=map]{--cc:#3478f6}#dnav button[data-t=fav]{--cc:#e5a50a}
-#dnav button[data-t=acct]{--cc:#5e5ce6}#dnav button[data-t=pass]{--cc:#0e9aa7}#dnav button[data-t=notif]{--cc:#e5484d}#dnav button[data-t=set]{--cc:#8e8e93}
-#dnav button[data-t=stats]{--cc:#af52de}#dnav button[data-t=admin]{--cc:#636366}#dnav button[data-t=install]{--cc:#30a46c}#dnav button[data-t=about]{--cc:#3478f6}
+#dnav .dg button .ic:first-child{position:absolute;left:14px;top:50%;width:28px;height:28px;margin-top:-14px;background:var(--tx);-webkit-mask-size:21px;mask-size:21px;-webkit-mask-position:center;mask-position:center}
+
+
+
 /* interruptores estilo iOS */
 .opt{align-items:center;gap:12px;justify-content:space-between}
 .opt input[type=checkbox]{-webkit-appearance:none;appearance:none;order:2;flex:none;width:46px;height:28px;margin:0;border-radius:14px;background:#39393d;position:relative;transition:background .2s;border:0}
@@ -194,7 +194,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.8 · 2026-12-24 15:17 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.9 · 2026-12-24 15:20 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
