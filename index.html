@@ -82,6 +82,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .item.rs{position:relative;padding-left:12px}.item.rs::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px}
 .item.rs.gx-gps::before{background:#4ade80}.item.rs.gx-delay::before{background:repeating-linear-gradient(to bottom,#fbbf24 0 6px,transparent 6px 10px)}.item.rs.gx-sched::before{background:repeating-linear-gradient(to bottom,#4a525d 0 2px,transparent 2px 6px)}
 .item.rs .r1{display:flex;align-items:center;gap:8px}
+.gi.gt{width:auto;padding:0 8px 0 6px;gap:5px;height:24px}.gi .gtx{font:500 .68rem var(--mono);letter-spacing:.03em;white-space:nowrap}
 .gleg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.78rem;color:var(--mut);margin:0 0 10px}.gleg .gl{display:inline-flex;align-items:center;gap:6px}.gleg .gi{width:20px;height:20px;border-radius:6px}.gleg .gi .ic{width:13px;height:13px}
 .gban{display:flex;align-items:center;gap:10px;border:1px solid;border-radius:10px;padding:9px 10px;margin-bottom:10px;line-height:1.35}.gban .ic{width:22px;height:22px;flex:none}.gban b{display:block;font-weight:600;font-size:.9rem}.gban .sm{color:var(--mut);font-size:.8rem}
 .gban.gx-gps{color:#4ade80;border-color:#1f6b3d;background:#0d2216}.gban.gx-delay{color:#fbbf24;border-color:#6b5316;background:#241c08}.gban.gx-sched{color:var(--mut);border-color:var(--bd)}
@@ -170,7 +171,6 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
     </div>
   </section>
   <div id="view-sched" hidden>
-  <div class="gleg" id="gxleg" role="note"><span class="gl"><span class="gi gx-gps">🎯</span>GPS en directo</span><span class="gl"><span class="gi gx-delay">🛰</span>Sin GPS</span><span class="gl"><span class="gi gx-sched">🕘</span>Solo horario</span></div>
   <div id="search">
     <div class="card">
       <div class="row">
@@ -854,7 +854,8 @@ function gxOf(x){
 }
 function gxAge(a){return a==null?'':(a<90?T('hace {n} s',{n:a}):T('hace {n} min',{n:Math.round(a/60)}))}
 function gxTitle(g){return g.k==='gps'?__('GPS en directo')+(g.age!=null?' · '+gxAge(g.age):''):g.k==='delay'?__('Sin GPS (posición estimada)'):__('Solo horario')}
-function gxIcon(x){var g=gxOf(x);return g?'<span class="gi gx-'+g.k+'" title="'+esc(gxTitle(g))+'">'+(g.k==='gps'?'🎯':g.k==='delay'?'🛰':'🕘')+'</span>':''}
+function gxShort(g){return g.k==='gps'?__('GPS'):g.k==='delay'?__('Sin GPS'):__('Horario')}
+function gxIcon(x,txt){var g=gxOf(x);return g?'<span class="gi gx-'+g.k+(txt?' gt':'')+'" title="'+esc(gxTitle(g))+'">'+(g.k==='gps'?'🎯':g.k==='delay'?'🛰':'🕘')+(txt?'<span class="gtx">'+esc(gxShort(g))+'</span>':'')+'</span>':''}
 function gxBanner(x){
   var g=gxOf(x);if(!g)return '';
   var t=g.k==='gps'?[__('GPS en directo'),(g.age!=null?T('Posición real, actualizada {t}',{t:gxAge(g.age)}):__('Posición real'))]:
