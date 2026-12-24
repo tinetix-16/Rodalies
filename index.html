@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.9 · 2026-12-24 15:20">
+<meta name="app-version" content="v1.10 · 2026-12-24 15:51">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -28,8 +28,8 @@
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=38"></script>
-<script src="icons.js?v=4" defer></script>
+<script src="i18n.js?v=39"></script>
+<script src="icons.js?v=5" defer></script>
 </head>
 <body>
 <style>
@@ -88,6 +88,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .opt input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .opt+.opt{border-top:.5px solid var(--bd)}
 .opt{padding:10px 0;min-height:48px}
+.mt6{margin-top:6px!important}.mt8{margin-top:8px!important}.mt10{margin-top:10px!important}.mt12{margin-top:12px!important}.mt14{margin-top:14px!important}
 .hero{padding:16px}.hero h2,.card h2{margin:0 0 6px;font-size:1.05rem}
 .bigk{font-size:2rem;font-weight:750;line-height:1.1}.bigk.ok{color:var(--ok)}.bigk.warn{color:var(--wa)}.bigk.bad{color:var(--ac)}
 .bar{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}.bar i.warn{background:var(--wa)}.bar i.bad{background:var(--ac)}
@@ -105,8 +106,6 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .item.rs .r1{display:flex;align-items:center;gap:8px}
 .gi.gt{width:auto;padding:0 8px 0 6px;gap:5px;height:24px}.gi .gtx{font:500 .68rem var(--mono);letter-spacing:.03em;white-space:nowrap}
 .gleg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.78rem;color:var(--mut);margin:0 0 10px}.gleg .gl{display:inline-flex;align-items:center;gap:6px}.gleg .gi{width:20px;height:20px;border-radius:6px}.gleg .gi .ic{width:13px;height:13px}
-.gban{display:flex;align-items:center;gap:10px;border:1px solid;border-radius:10px;padding:9px 10px;margin-bottom:10px;line-height:1.35}.gban .ic{width:22px;height:22px;flex:none}.gban b{display:block;font-weight:600;font-size:.9rem}.gban .sm{color:var(--mut);font-size:.8rem}
-.gban.gx-gps{color:#4ade80;border-color:#1f6b3d;background:#0d2216}.gban.gx-delay{color:#fbbf24;border-color:#6b5316;background:#241c08}.gban.gx-sched{color:var(--mut);border-color:var(--bd)}
 .tmk{position:relative}.tmk.gps::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #4ade80;animation:gring 1.8s ease-out infinite;pointer-events:none}@keyframes gring{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.25);opacity:0}}
 @media (prefers-reduced-motion:reduce){.tmk.gps::after{animation:none;opacity:.7}}
 .inlk{display:block;margin:8px 0;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);font:500 .8rem var(--mono);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -173,13 +172,13 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
     <div class="card" id="p-lock" hidden><h2>🔒 Mi abono</h2><p class="note">Tu abono se guarda en tu cuenta. Inicia sesión para verlo y configurarlo.</p><button class="pri" type="button" data-t="acct">Entrar o crear cuenta</button></div>
     <div class="card" id="p-card"><h2>Mi abono</h2>
       <div class="f"><label for="p-type">Tipo</label><select id="p-type"><option value="none">Sin abono</option><option value="mensual">Mensual (30 días)</option><option value="trimestral">Trimestral (90 días)</option></select></div>
-      <div class="f" id="p-name-f" style="margin-top:8px"><label for="p-name">Nombre</label><input id="p-name" maxlength="30"></div>
-      <div class="f" id="p-days-f" style="margin-top:8px" hidden><label for="p-days">Duración (días)</label><input id="p-days" type="number" min="1" max="400" inputmode="numeric"></div>
-      <div class="f" id="p-start-f" style="margin-top:8px"><label for="p-start">Activo desde</label><input id="p-start" type="date"></div>
+      <div class="f" id="p-name-f" class="mt8"><label for="p-name">Nombre</label><input id="p-name" maxlength="30"></div>
+      <div class="f" id="p-days-f" class="mt8" hidden><label for="p-days">Duración (días)</label><input id="p-days" type="number" min="1" max="400" inputmode="numeric"></div>
+      <div class="f" id="p-start-f" class="mt8"><label for="p-start">Activo desde</label><input id="p-start" type="date"></div>
       <div class="f" id="p-unl-f" hidden><input type="checkbox" id="p-unl" aria-label="Sin límite de viajes" checked></div>
       <div hidden><input id="p-trips" aria-label="Viajes del abono"><input id="p-used" aria-label="Viajes usados"></div>
-      <div class="row" style="margin-top:12px"><button class="pri" id="p-save" type="button">Guardar</button></div>
-      <div class="note" id="p-info" style="margin-top:8px"></div>
+      <div class="row mt12"><button class="pri" id="p-save" type="button">Guardar</button></div>
+      <div class="note" id="p-info" class="mt8"></div>
     </div>
     <div class="card" id="p-renew"><h2>Renovación rápida</h2><div class="note">Si hoy has comprado uno nuevo, desliza y se aplicará desde hoy.</div><div id="slider2"></div></div>
   </section>
@@ -194,7 +193,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.9 · 2026-12-24 15:20 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.10 · 2026-12-24 15:51 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -206,13 +205,13 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
         <div class="f"><label for="date">Día</label><select id="date"></select></div>
         <div class="f"><label for="line">Línea (opcional)</label><select id="line"><option value="">Todas</option></select></div>
       </div>
-      <div class="row" style="margin-top:8px">
+      <div class="row mt8">
         <div class="f"><label for="org">Estación de origen</label><div class="ac"><input id="org" placeholder="Ej. Granollers Centre" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="clr" type="button" aria-label="Borrar origen">×</button><div class="sug" id="sug-org" hidden></div></div></div>
         <div class="f"><label for="dst">Estación de destino (opcional)</label><div class="ac"><input id="dst" placeholder="Ej. Barcelona-Sants" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="clr" type="button" aria-label="Borrar destino">×</button><div class="sug" id="sug-dst" hidden></div></div></div>
       </div>
       
-      <details style="margin-top:10px"><summary>Ya sé el número de tren</summary>
-        <div class="row" style="margin-top:8px"><input id="num" aria-label="Número de tren" inputmode="numeric" placeholder="Número de tren (ej. 28450)" autocomplete="off" style="flex:1"><button class="pri" id="go" type="button">Buscar</button></div>
+      <details class="mt10"><summary>Ya sé el número de tren</summary>
+        <div class="row mt8"><input id="num" aria-label="Número de tren" inputmode="numeric" placeholder="Número de tren (ej. 28450)" autocomplete="off" style="flex:1"><button class="pri" id="go" type="button">Buscar</button></div>
       </details>
     </div>
     <div class="gleg" id="gxleg" role="note"><span class="gl"><span class="gi gx-gps">🎯</span>GPS en directo</span><span class="gl"><span class="gi gx-delay">🛰</span>Sin GPS</span><span class="gl"><span class="gi gx-sched">🕘</span>Solo horario</span></div>
@@ -225,7 +224,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-map" hidden>
     <div class="card">
       <div class="row"><div class="f"><label for="mline">Línea</label><select id="mline"></select></div></div>
-      <div class="note" id="mnote" style="margin-top:6px"></div>
+      <div class="note" id="mnote" class="mt6"></div>
       <div class="mapbox"><div id="lmap" role="region" aria-label="Mapa satélite con los trenes de la línea"></div></div>
       <div id="mpick"></div>
     </div>
@@ -309,7 +308,6 @@ function __(s){
     return x&&x[LANG]?m[1]+x[LANG]+m[3]:seg}).join('');
 }
 var ERRF=['No se pudo leer el feed de Renfe (','). Puede que Renfe no permita leerlo desde esta web.','Error al interpretar el feed:','respuesta no válida','sin respuesta','No se pudo leer el feed de Renfe:'];
-function __e(s){if(LANG==='es'||!s)return s;ERRF.forEach(function(k){if(TT[k])s=s.split(k).join(TT[k][LANG])});return s}
 function T(k,v){var s=__(k);if(v)for(var x in v)s=s.split('{'+x+'}').join(v[x]);return s}
 var DYN='#results,#detail,#passcard,#homefav,#favlist,#acctbox,#homelive,#livebar,#mnote,#mpick,#sub,#chip,#sheet,#toast,#diagtxt,#date,#line,#mline,#slider1,#slider2,#p-info,#setbox,#instbox';
 function i18nStatic(){
@@ -320,7 +318,7 @@ function i18nStatic(){
 }
 document.documentElement.lang=LANG;
 function sname(i){return D.meta.stops[i][1]}
-var R2N=/^(aeroport|el prat aeroport)/,R2S=/^(castelldefels|gava|sitges|vilanova|cubelles|cunit|calafell|sant vicenc de calders|garraf|platja de castelldefels|vilafranca|l'arboc|el vendrell|segur de calafell)/;
+var R2S=/^(castelldefels|gava|sitges|vilanova|cubelles|cunit|calafell|sant vicenc de calders|garraf|platja de castelldefels|vilafranca|l'arboc|el vendrell|segur de calafell)/;
 function lbl(x){
   if(!x||x.l!=='R2')return x?x.l:'';
   var p=x.p;if(p.__ln)return p.__ln;
@@ -537,7 +535,7 @@ function renderTrain(x,k,j){
   var srcTxt=!pos?'':pos.src==='real'?'':pos.src==='est'?__('Posición estimada con el retraso real.'):(liveWhy(x)?liveWhy(x)+' ':'')+__('Posición según horario.');
   var dn=isToday()?curDelay(x):null;
   return '<div class="card"><div class="hd th">'+gxIcon(x,true)+'<span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+__('</span><span class="big">Tren ')+esc(x.n)+'</span><span class="rd">'+(dn!=null&&Math.round(dn)>=1?'<span class="dl big2">+'+Math.round(dn)+'′</span>':'')+'</span></div><div class="hd" style="margin-top:6px;gap:6px;flex-wrap:wrap">'+st+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
-   '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+(cdHtml(x,k)?'<div style="margin-top:8px">'+cdHtml(x,k).replace('class="cd"','class="cd" style="font-size:.95rem;padding:4px 14px"')+'</div>':'')+
+   '<div class="mt6">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+(cdHtml(x,k)?'<div class="mt8">'+cdHtml(x,k).replace('class="cd"','class="cd" style="font-size:.95rem;padding:4px 14px"')+'</div>':'')+
    (pos?'<div class="pos">'+esc(pos.txt)+'</div>'+(srcTxt?'<div class="est">'+srcTxt+'</div>':''):'')+incidentsHtml(x)+
    '</div><div class="card"><details class="tmd"'+(LV.tmOpen?' open':'')+'><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
    __('<table><thead><tr><th>Parada</th><th class="t">Llega</th><th class="t">Sale</th><th class="t">Retraso</th></tr></thead><tbody>')+rows+'</tbody></table><div class="est">'+__('♿ = estación accesible (datos del horario oficial).')+'</div></div>'+
@@ -658,19 +656,6 @@ function drawLine(line){
   });
   if(pts.length)M.map.fitBounds(pts,{padding:[24,24]});
 }
-function trainPos(x,n){
-  var p=x.p,i,a,b,f,st=D.meta.stops;
-  if(n<x.dep||n>x.arr)return null;
-  for(i=0;i<p.length;i++){
-    a=st[p[i][0]];
-    if(n>=p[i][1]&&n<=p[i][2])return {lat:a[2],lon:a[3],txt:__('Parado en ')+a[1]+__(' (sale a las ')+hhmm(p[i][2])+').'};
-    if(i<p.length-1&&n>p[i][2]&&n<p[i+1][1]){
-      b=st[p[i+1][0]];f=(n-p[i][2])/(p[i+1][1]-p[i][2]);
-      return {lat:a[2]+(b[2]-a[2])*f,lon:a[3]+(b[3]-a[3])*f,txt:__('Entre ')+a[1]+__(' y ')+b[1]+__('. Próxima parada: ')+b[1]+__(' a las ')+hhmm(p[i+1][1])+'.'};
-    }
-  }
-  return null;
-}
 function drawMap(){
   if(!D.day||!M.map)return;
   var line=$('mline').value;if(!line)return;
@@ -688,7 +673,7 @@ function drawTrains(){
       cnt++;if(ps.src==='real')nr++;else if(ps.src==='est')ne++;
       var sel=M.sel&&M.sel.n===x.n;if(sel){selP=ps;selX=x}
       var late=ps.d!=null&&ps.d>=3,fill=sel?'#ffd400':(late?'#f59e0b':c);
-      var lbl=x.n+(ps.state==='stop'?' ⏸':' ➜')+(late?' +'+Math.round(ps.d):'');
+      var lbl=x.n+(ps.state==='stop'?' ⏸':' →')+(late?' +'+Math.round(ps.d):'');
       L.marker([ps.lat,ps.lon],{icon:L.divIcon({className:'',html:'<div class="tmk '+(ps.state==='move'?'mv ':'')+(sel?'sel ':'')+(ps.src==='real'?'gps':'es')+'" style="background:'+fill+'">🚆</div>',iconSize:sel?[36,36]:[30,30],iconAnchor:sel?[18,18]:[15,15]}),zIndexOffset:sel?1000:0,bubblingMouseEvents:false})
         .bindTooltip(lbl,{permanent:true,interactive:true,direction:'right',offset:[16,0],className:'trlbl'})
         .on('click',function(){M.sel={n:x.n};drawTrains()}).addTo(M.trainLayer);
@@ -845,7 +830,6 @@ function loadHist(){
     var h={};(rows||[]).forEach(function(r){h[r.line+'|'+r.train_num]=r.sd||{}});
     var ch=JSON.stringify(h)!==JSON.stringify(LV.hist||{});LV.hist=h;if(ch&&typeof afterLive==='function')afterLive()}).catch(function(){})
 }
-function dlay(x,k){var d=delayAt(x,k);if(d==null)return '';d=Math.round(d);return d>=1?' <span class="dl">+'+d+'′</span>':''}
 function posEst(x,na,d){
   var p=x.p,st=D.meta.stops,i,a,b,f;
   if(na<x.dep)return {state:'pend',row:-1,txt:__('Aún no ha salido. Sale de ')+sname(x.o)+__(' a las ')+hhmm(x.dep+d)+'.'};
@@ -887,13 +871,6 @@ function gxAge(a){return a==null?'':(a<90?T('hace {n} s',{n:a}):T('hace {n} min'
 function gxTitle(g){return g.k==='gps'?__('GPS en directo')+(g.age!=null?' · '+gxAge(g.age):''):g.k==='delay'?__('Sin GPS (posición estimada)'):__('Solo horario')}
 function gxShort(g){return g.k==='gps'?__('GPS'):g.k==='delay'?__('Sin GPS'):__('Horario')}
 function gxIcon(x,txt){var g=gxOf(x);return g?'<span class="gi gx-'+g.k+(txt?' gt':'')+'" title="'+esc(gxTitle(g))+'">'+(g.k==='gps'?'🎯':g.k==='delay'?'🛰':'🕘')+(txt?'<span class="gtx">'+esc(gxShort(g))+'</span>':'')+'</span>':''}
-function gxBanner(x){
-  var g=gxOf(x);if(!g)return '';
-  var t=g.k==='gps'?[__('GPS en directo'),(g.age!=null?T('Posición real, actualizada {t}',{t:gxAge(g.age)}):__('Posición real'))]:
-    g.k==='delay'?[__('Sin señal GPS'),__('El retraso es real, pero la posición en el mapa es una estimación')]:
-    [__('Solo horario'),__('Renfe no envía datos de este tren ahora')];
-  return '<div class="gban gx-'+g.k+'">'+(g.k==='gps'?'🎯':g.k==='delay'?'🛰':'🕘')+'<div><b>'+t[0]+'</b><span class="sm">'+t[1]+'</span></div></div>';
-}
 function livePos(x){
   if(!isToday())return null;
   var r=liveOf(x),d=curDelay(x),dd=d==null?0:d,n=svc().min,e;
@@ -993,7 +970,7 @@ function renderWorks(){
     L.slice(0,6).map(function(w){
       var ls=Object.keys(w.lines).filter(function(l){return mine[l]}).map(function(l){return '<span class="badge" style="background:'+color(l)+'">'+esc(l)+'</span>'}).join(' ');
       var d=wkDate(w.st)+(wkDate(w.en)!==wkDate(w.st)?' → '+wkDate(w.en):'');
-      return '<div style="margin-top:10px">'+ls+' <b>'+esc(d)+'</b><div class="note" style="margin-top:4px">'+esc(w.text.slice(0,260))+'</div></div>';
+      return '<div class="mt10">'+ls+' <b>'+esc(d)+'</b><div class="note" style="margin-top:4px">'+esc(w.text.slice(0,260))+'</div></div>';
     }).join('')+'</details>';
   var dt=b.querySelector('details');dt.ontoggle=function(){LV.wkOpen=dt.open};
 }
@@ -1173,7 +1150,7 @@ function renderPass(){
     h='<h2>🎫 '+esc(i.name)+'</h2><div class="bigk ok">'+__('♾️ Viajes ilimitados')+'</div>';
   }else if(i.kind==='trips'){
     h='<h2>🎫 '+esc(i.name)+'</h2><div class="bigk '+cls+'">'+(i.left?T(i.left===1?__('{n} viaje'):__('{n} viajes'),{n:i.left}):__('Agotado'))+'</div><div class="bar"><i class="'+cls+'" style="width:'+Math.round(100*i.left/i.total)+'%"></i></div><div class="note">'+T('Has usado {a} de {b}.',{a:i.total-i.left,b:i.total})+'</div>'+
-       (i.left?__('<div class="row" style="margin-top:10px"><button class="pri" type="button" id="usetrip">Usar 1 viaje</button><button type="button" id="undotrip">Deshacer</button></div>'):'<div id="slider1"></div>');
+       (i.left?__('<div class="row mt10"><button class="pri" type="button" id="usetrip">Usar 1 viaje</button><button type="button" id="undotrip">Deshacer</button></div>'):'<div id="slider1"></div>');
   }else if(i.future){
     h='<h2>🎫 '+esc(i.name)+'</h2><div class="bigk warn">'+T('Empieza el {d}',{d:fdate(i.start)})+'</div><div class="note">'+T('Válido {n} días hasta el {d}.',{n:i.days,d:fdate(i.end)})+'</div>';
   }else if(i.expired){
@@ -1260,7 +1237,7 @@ function renderAcct(){
   var b=$('acctbox');if(!b)return;
   if(!SB){b.innerHTML=__('<h2>👤 Mi cuenta</h2><p class="note">Las cuentas todavía no están activadas en esta web.</p>');return}
   if(RECOVERY){
-    b.innerHTML=__('<h2>Nueva contraseña</h2><div class="f"><label for="a-pw">Contraseña nueva (mín. 8 caracteres)</label><input id="a-pw" type="password" autocomplete="new-password"></div><div class="row" style="margin-top:10px"><button class="pri" id="a-newpw" type="button">Guardar contraseña</button>'+(USER?'<button id="a-cnc" type="button">'+__('Cancelar')+'</button>':'')+'</div><div id="a-msg"></div>');
+    b.innerHTML=__('<h2>Nueva contraseña</h2><div class="f"><label for="a-pw">Contraseña nueva (mín. 8 caracteres)</label><input id="a-pw" type="password" autocomplete="new-password"></div><div class="row mt10"><button class="pri" id="a-newpw" type="button">Guardar contraseña</button>'+(USER?'<button id="a-cnc" type="button">'+__('Cancelar')+'</button>':'')+'</div><div id="a-msg"></div>');
     if($('a-cnc'))$('a-cnc').onclick=function(){RECOVERY=false;renderAcct()};
     $('a-newpw').onclick=function(){var pw=$('a-pw').value;if(pw.length<8){$('a-msg').innerHTML=__('<div class="err">Mínimo 8 caracteres.</div>');return}
       SB.auth.updateUser({password:pw}).then(function(r){if(r.error){$('a-msg').innerHTML='<div class="err">'+esc(authErr(r.error.message))+'</div>'}else{RECOVERY=false;toast(__('Contraseña actualizada.'));renderAcct()}})};
@@ -1268,7 +1245,7 @@ function renderAcct(){
   }
   if(USER){
     b.innerHTML=__('<h2>👤 Mi cuenta</h2><p>Sesión iniciada como<br><b>')+esc(USER.email||'')+__('</b></p><div class="note">Tus favoritos se guardan en tu cuenta y estarán en cualquier dispositivo donde entres.</div>')+
-      __('<div class="row" style="margin-top:12px"><button type="button" id="a-chpw">🔑 Cambiar contraseña</button><button type="button" id="a-out">Cerrar sesión</button></div>');
+      __('<div class="row mt12"><button type="button" id="a-chpw">🔑 Cambiar contraseña</button><button type="button" id="a-out">Cerrar sesión</button></div>');
     $('a-chpw').onclick=function(){RECOVERY=true;renderAcct()};
     $('a-out').onclick=function(){SB.auth.signOut().then(function(){toast(__('Sesión cerrada.'))})};
     return;
@@ -1276,9 +1253,9 @@ function renderAcct(){
   var up=AUTHMODE==='up',rs=AUTHMODE==='reset';
   b.innerHTML=__('<h2>👤 Mi cuenta</h2><div class="seg"><button type="button" id="a-m-in" class="')+(!up?'on':'')+__('">Entrar</button><button type="button" id="a-m-up" class="')+(up?'on':'')+__('">Crear cuenta</button></div>')+
     __('<div class="f"><label for="a-em">Email</label><input id="a-em" type="email" autocomplete="email" inputmode="email" autocapitalize="off"></div>')+
-    (rs?'':__('<div class="f" style="margin-top:8px"><label for="a-pw">Contraseña')+(up?__(' (mín. 8 caracteres)'):'')+'</label><input id="a-pw" type="password" autocomplete="'+(up?'new-password':'current-password')+'"></div>')+
-    '<div class="row" style="margin-top:12px"><button class="pri" id="a-go" type="button">'+(rs?__('Enviar enlace'):(up?__('Crear cuenta'):__('Entrar')))+'</button></div><div id="a-msg"></div>'+
-    (up||rs?'':__('<div style="margin-top:10px"><button type="button" class="mini" id="a-forgot">¿Has olvidado la contraseña?</button></div>'));
+    (rs?'':__('<div class="f mt8"><label for="a-pw">Contraseña')+(up?__(' (mín. 8 caracteres)'):'')+'</label><input id="a-pw" type="password" autocomplete="'+(up?'new-password':'current-password')+'"></div>')+
+    '<div class="row mt12"><button class="pri" id="a-go" type="button">'+(rs?__('Enviar enlace'):(up?__('Crear cuenta'):__('Entrar')))+'</button></div><div id="a-msg"></div>'+
+    (up||rs?'':__('<div class="mt10"><button type="button" class="mini" id="a-forgot">¿Has olvidado la contraseña?</button></div>'));
   $('a-m-in').onclick=function(){AUTHMODE='in';renderAcct()};$('a-m-up').onclick=function(){AUTHMODE='up';renderAcct()};
   if($('a-forgot'))$('a-forgot').onclick=function(){AUTHMODE='reset';renderAcct()};
   $('a-go').onclick=function(){
@@ -1327,7 +1304,7 @@ function renderFavs(){
     var items=arr.filter(function(f){return f.kind===g[0]});if(!items.length)return;
     html+='<h3 class="fgh">'+g[1]+' <span class="note">('+items.length+')</span></h3>'+items.map(row).join('');
   });
-  b.innerHTML=addBtn+'<div class="note" style="margin:0 0 4px">'+__('Toca un trayecto para ver los próximos trenes.')+'</div>'+html+__('<div class="note" style="margin-top:8px">Los favoritos de otros días aparecen atenuados.</div>')+'<div id="favrecent"></div>';
+  b.innerHTML=addBtn+'<div class="note" style="margin:0 0 4px">'+__('Toca un trayecto para ver los próximos trenes.')+'</div>'+html+__('<div class="note mt8">Los favoritos de otros días aparecen atenuados.</div>')+'<div id="favrecent"></div>';
   renderRecent();
   if($('fav-addroute'))$('fav-addroute').onclick=openRouteFav;
 }
@@ -1338,11 +1315,11 @@ function openRouteFav(){
   sh.innerHTML='<div class="bg"></div><div class="pn"><h2>'+__('Añadir trayecto favorito')+'</h2>'+
     '<datalist id="rt-dl">'+names.map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist>'+
     '<div class="f"><label for="rt-o">'+__('Estación de origen')+'</label><input id="rt-o" list="rt-dl" autocomplete="off" placeholder="'+esc(__('Ej. Granollers Centre'))+'"></div>'+
-    '<div class="f" style="margin-top:8px"><label for="rt-d">'+__('Estación final')+'</label><input id="rt-d" list="rt-dl" autocomplete="off" placeholder="'+esc(__('Ej. Barcelona-Sants'))+'"></div>'+
-    '<div class="note" style="margin-top:8px">'+__('¿Qué días lo coges? (sin marcar = todos los días)')+'</div><div class="dchips" id="rt-days">'+DL.map(function(l,i){return '<button type="button" data-d="'+(i+1)+'" aria-label="'+DN[i]+'">'+l+'</button>'}).join('')+'</div>'+
-    '<label class="opt" style="margin-top:6px"><input type="checkbox" id="rt-not" checked><span>'+__('Avisarme de averías e incidencias')+'</span></label>'+
-    '<div class="f" style="margin-top:6px"><label for="rt-l">'+__('Nombre (puedes cambiarlo)')+'</label><input id="rt-l" maxlength="80"></div>'+
-    '<div id="rt-err"></div><div class="row" style="margin-top:12px"><button class="pri" id="rt-ok" type="button">'+__('Guardar')+'</button><button id="rt-no" type="button">'+__('Cancelar')+'</button></div></div>';
+    '<div class="f mt8"><label for="rt-d">'+__('Estación final')+'</label><input id="rt-d" list="rt-dl" autocomplete="off" placeholder="'+esc(__('Ej. Barcelona-Sants'))+'"></div>'+
+    '<div class="note mt8">'+__('¿Qué días lo coges? (sin marcar = todos los días)')+'</div><div class="dchips" id="rt-days">'+DL.map(function(l,i){return '<button type="button" data-d="'+(i+1)+'" aria-label="'+DN[i]+'">'+l+'</button>'}).join('')+'</div>'+
+    '<label class="opt mt6"><input type="checkbox" id="rt-not" checked><span>'+__('Avisarme de averías e incidencias')+'</span></label>'+
+    '<div class="f mt6"><label for="rt-l">'+__('Nombre (puedes cambiarlo)')+'</label><input id="rt-l" maxlength="80"></div>'+
+    '<div id="rt-err"></div><div class="row mt12"><button class="pri" id="rt-ok" type="button">'+__('Guardar')+'</button><button id="rt-no" type="button">'+__('Cancelar')+'</button></div></div>';
   document.body.appendChild(sh);
   function close(){sh.remove()}
   sh.querySelector('.bg').onclick=close;$('rt-no').onclick=close;
@@ -1423,7 +1400,7 @@ function renderHomeFav(){
   [['route',__('📍 Trayectos')],['train',__('🚆 Trenes')],['line',__('🛤️ Líneas')]].forEach(function(g){
     var it=t.filter(function(f){return f.kind===g[0]});if(!it.length)return;
     hg+='<h3 class="fgh">'+g[1]+' <span class="note">('+it.length+')</span></h3>'+it.slice(0,5).map(function(f){
-      return '<div class="fv'+(favToday(f)?'':' off')+'" data-favopen="'+f.id+'" style="cursor:pointer"><span class="fi">'+favIcon(f)+'</span><div class="ft"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+(favToday(f)?favLine(f):esc(subOf(f)))+'</span></div></div>'}).join('')+(it.length>5?'<button type="button" class="mini" data-t="fav" style="margin-top:6px">'+__('Ver todos')+' ('+it.length+')</button>':'');
+      return '<div class="fv'+(favToday(f)?'':' off')+'" data-favopen="'+f.id+'" style="cursor:pointer"><span class="fi">'+favIcon(f)+'</span><div class="ft"><b>'+esc(f.label||favSub(f))+'</b><span class="note">'+(favToday(f)?favLine(f):esc(subOf(f)))+'</span></div></div>'}).join('')+(it.length>5?'<button type="button" class="mini" data-t="fav" class="mt6">'+__('Ver todos')+' ('+it.length+')</button>':'');
   });
   b.innerHTML=__('<h2>⭐ Favoritos</h2>')+hg;
 }
@@ -1438,10 +1415,10 @@ function openSheet(src){
   var sh=document.createElement('div');sh.id='sheet';
   sh.innerHTML=__('<div class="bg"></div><div class="pn"><h2>⭐ Guardar favorito</h2>')+
     opts.map(function(o,i){return '<label class="opt"><input type="radio" name="fk" value="'+o.v+'"'+(i===0?' checked':'')+'><span>'+esc(o.t)+'</span></label>'}).join('')+
-    __('<div class="note" style="margin-top:8px">¿Qué días lo coges? (sin marcar = todos los días)</div><div class="dchips" id="sh-days">')+DL.map(function(l,i){return '<button type="button" data-d="'+(i+1)+'" aria-label="'+DN[i]+'">'+l+'</button>'}).join('')+'</div>'+
-    __('<label class="opt" style="margin-top:6px"><input type="checkbox" id="sh-not" checked><span>Avisarme de averías e incidencias</span></label>')+
-    __('<div class="f" style="margin-top:6px"><label for="sh-lab">Nombre (puedes cambiarlo)</label><input id="sh-lab" maxlength="80" placeholder="')+esc(__('Ej. Trabajo, ida de los miércoles'))+'"></div>'+
-    __('<div id="sh-err"></div><div class="row" style="margin-top:12px"><button class="pri" id="sh-ok" type="button">Guardar</button><button id="sh-no" type="button">Cancelar</button></div></div>');
+    __('<div class="note mt8">¿Qué días lo coges? (sin marcar = todos los días)</div><div class="dchips" id="sh-days">')+DL.map(function(l,i){return '<button type="button" data-d="'+(i+1)+'" aria-label="'+DN[i]+'">'+l+'</button>'}).join('')+'</div>'+
+    __('<label class="opt mt6"><input type="checkbox" id="sh-not" checked><span>Avisarme de averías e incidencias</span></label>')+
+    __('<div class="f mt6"><label for="sh-lab">Nombre (puedes cambiarlo)</label><input id="sh-lab" maxlength="80" placeholder="')+esc(__('Ej. Trabajo, ida de los miércoles'))+'"></div>'+
+    __('<div id="sh-err"></div><div class="row mt12"><button class="pri" id="sh-ok" type="button">Guardar</button><button id="sh-no" type="button">Cancelar</button></div></div>');
   document.body.appendChild(sh);
   function close(){sh.remove()}
   var labEdited=false;
@@ -1505,9 +1482,9 @@ function ddmmyyyy(d){return d.split('-').reverse().join('/')}
 function schedInfo(){
   var ds=Object.keys((D.meta&&D.meta.dates)||{}).sort();if(!ds.length)return '';
   var last=ds[ds.length-1],left=Math.round((new Date(last+'T12:00:00')-new Date(svc().date+'T12:00:00'))/864e5),warn=left<=7;
-  return '<div class="card" style="margin:12px 0 0"><b>📅 Horarios</b><div class="note" style="margin-top:6px">Horarios informados hasta el <b'+(warn?' class="dl"':'')+'>'+ddmmyyyy(last)+'</b> ('+left+' días). Datos generados el '+ddmmyyyy(D.meta.generated||ds[0])+'. Se actualizan solos cada lunes.</div>'+
+  return '<div class="card" style="margin:12px 0 0"><b>📅 Horarios</b><div class="note mt6">Horarios informados hasta el <b'+(warn?' class="dl"':'')+'>'+ddmmyyyy(last)+'</b> ('+left+' días). Datos generados el '+ddmmyyyy(D.meta.generated||ds[0])+'. Se actualizan solos cada lunes.</div>'+
     '<div class="note" id="adm-rs" style="font-weight:650">'+refStatus()+'</div>'+
-    '<div class="row" style="margin-top:8px"><button type="button" id="adm-ref">Actualizar horarios ahora</button></div></div>';
+    '<div class="row mt8"><button type="button" id="adm-ref">Actualizar horarios ahora</button></div></div>';
 }
 function refStatus(){
   var q=FLAGS.refresh_req&&FLAGS.refresh_req.enabled&&FLAGS.refresh_req.text;if(!q)return 'Sin peticiones de actualización.';
@@ -1521,8 +1498,8 @@ function adminPanel(){
   var L=[['push','🔔 Notificaciones push (avisos de retraso e incidencias)'],['recents','🕘 Recientes'],['refund','🧾 Asistente Devolució Xpress'],['routefav','➕ Añadir trayectos favoritos']];
   return '<div class="note">Estos interruptores afectan a todos los usuarios.</div>'+
     L.map(function(x){return '<label class="opt"><input type="checkbox" data-flag="'+x[0]+'"'+(flag(x[0])?' checked':'')+'><span>'+x[1]+'</span></label>'}).join('')+
-    '<div class="f" style="margin-top:10px"><label for="adm-bt">📣 Aviso para todos (banner en Inicio)</label><input id="adm-bt" maxlength="200" value="'+esc((FLAGS.banner&&FLAGS.banner.text)||'')+'" placeholder="Ej. Obras en la R2 este fin de semana"></div>'+
-    '<div class="row" style="margin-top:8px"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div>'+schedInfo();
+    '<div class="f mt10"><label for="adm-bt">📣 Aviso para todos (banner en Inicio)</label><input id="adm-bt" maxlength="200" value="'+esc((FLAGS.banner&&FLAGS.banner.text)||'')+'" placeholder="Ej. Obras en la R2 este fin de semana"></div>'+
+    '<div class="row mt8"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div>'+schedInfo();
 }
 function renderAdmin(){var b=$('admbox');if(!b)return;b.innerHTML=adminPanel();adminBind();loadRefDone()}
 function renderStats(){
@@ -1536,7 +1513,7 @@ function renderStats(){
     function box(l,v,s){return '<div style="background:var(--bg,#f4f4f4);border:1px solid var(--bd,#ddd);border-radius:12px;padding:10px 12px"><div class="note" style="margin:0">'+l+'</div><div style="font-size:24px;font-weight:600">'+v+'</div><div class="note" style="margin:0">'+(s||'&nbsp;')+'</div></div>'}
     function bars(a,f,lab){if(!a||!a.length)return '<div class="note">—</div>';var m=Math.max.apply(null,a.map(function(t){return t.n}))||1;
       return a.map(function(t){return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px"><span style="min-width:'+(lab||64)+'px">'+f(t)+'</span><div style="flex:1;height:8px;background:rgba(128,128,128,.2);border-radius:4px"><div style="width:'+Math.round(t.n/m*100)+'%;height:8px;background:var(--ac,#b4572a);border-radius:4px"></div></div><b style="min-width:22px;text-align:right">'+t.n+'</b></div>'}).join('')}
-    function sec(t,h){return '<div style="margin-top:14px"><b>'+t+'</b>'+h+'</div>'}
+    function sec(t,h){return '<div class="mt14"><b>'+t+'</b>'+h+'</div>'}
     var pct=d.users?Math.round(d.users7/d.users*100):0;
     var nb=x.new_by_day||[],mx=Math.max.apply(null,nb.map(function(t){return t.n}).concat([1]));
     var chart=nb.length?'<div style="display:flex;align-items:flex-end;gap:4px;height:56px;margin-top:6px">'+nb.map(function(t,i){return '<div title="'+t.d+': '+t.n+'" style="flex:1;height:'+Math.max(4,Math.round(t.n/mx*100))+'%;background:var(--ac,#b4572a);opacity:'+(i===nb.length-1?1:.45)+';border-radius:3px"></div>'}).join('')+'</div><div style="display:flex;justify-content:space-between;font-size:11px;opacity:.7;margin-top:3px"><span>hace 7 días</span><span>hoy</span></div>':'';
@@ -1556,7 +1533,7 @@ function renderStats(){
       sec('Abonos e idiomas','<div class="note">Mensual '+pm.mensual+' · Trimestral '+pm.trimestral+' · Sin abono '+Math.max(0,d.users-pm.mensual-pm.trimestral)+'</div><div class="note">Español '+(lg.es||0)+' · Català '+(lg.ca||0)+' · English '+(lg.en||0)+'</div><div class="note">⭐ '+d.favs+' favoritos ('+d.favs_notify+' con aviso) · '+(x.with_favs||0)+' usuarios con favoritos</div>')+
       sec('Salud del servicio','<div class="note">📡 Feed de Renfe: '+(d.feed_errs24?'<span class="dl">'+d.feed_errs24+' fallos en 24 h</span>':'<span style="color:var(--ok)">sin fallos en 24 h</span>')+'</div><div class="note">🔔 Avisos automáticos: '+cron+'</div>'+
         (d.feed_errs&&d.feed_errs.length?'<ul style="margin:4px 0 0 18px;padding:0;font-size:12px">'+d.feed_errs.map(function(t){return '<li>'+new Date(t.ts).toLocaleString(LOC[LANG])+' · '+esc(t.err)+'</li>'}).join('')+'</ul>':''))+
-      '<div class="row" style="margin-top:14px"><button type="button" id="st-ref">↻ Actualizar</button></div>';
+      '<div class="row mt14"><button type="button" id="st-ref">↻ Actualizar</button></div>';
     $('st-ref').onclick=renderStats;
   });
 }
@@ -1573,7 +1550,7 @@ function b64u(s){var p='='.repeat((4-s.length%4)%4),b=(s+p).replace(/-/g,'+').re
 function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
 function pushCard(){
   if(!flag('push'))return '';
-  return '<div class="card" style="margin:12px 0 0"><b>'+__('🔔 Notificaciones')+'</b><div class="note" id="push-st"></div><div class="row" style="margin-top:8px" id="push-btns"></div></div>';
+  return '<div class="card" style="margin:12px 0 0"><b>'+__('🔔 Notificaciones')+'</b><div class="note" id="push-st"></div><div class="row mt8" id="push-btns"></div></div>';
 }
 function pushRender(){
   var st=$('push-st'),bt=$('push-btns');if(!st||!bt)return;
@@ -1632,7 +1609,7 @@ function pushOff(){
   }).then(function(){toast(__('Avisos desactivados.'));pushRender()});
 }
 function pushTest(){
-  navigator.serviceWorker.ready.then(function(reg){return reg.showNotification('🚆 Rodalies',{body:__('Aviso de prueba: las notificaciones funcionan.'),icon:'icon-192.png'})}).catch(function(){toast(__('No se pudo mostrar el aviso.'))});
+  navigator.serviceWorker.ready.then(function(reg){return reg.showNotification('Rodalies',{body:__('Aviso de prueba: las notificaciones funcionan.'),icon:'icon-192.png'})}).catch(function(){toast(__('No se pudo mostrar el aviso.'))});
 }
 
 /* ---- Compartir tren ---- */
@@ -1686,7 +1663,7 @@ function renderInstall(){
     '<div class="qa"><button class="pri" type="button" id="inst-share">📤 '+__('Compartir')+'</button><button type="button" id="inst-copy">'+__('Copiar mensaje')+'</button></div>'+
     '<div class="isg" role="tablist"><button type="button" data-inst="i" class="'+(os==='i'?'on':'')+'" aria-pressed="'+(os==='i')+'">iPhone</button><button type="button" data-inst="a" class="'+(os==='a'?'on':'')+'" aria-pressed="'+(os==='a')+'">Android</button></div>'+
     steps+
-    '<p class="note" style="margin-top:12px">'+__('Instalada como app, recibirás las notificaciones de retrasos y funciona más rápida.')+'</p>';
+    '<p class="note mt12">'+__('Instalada como app, recibirás las notificaciones de retrasos y funciona más rápida.')+'</p>';
 }
 function instShare(){
   var tx=instMsg();
@@ -1846,9 +1823,9 @@ function openShareTrip(n,l,k,j){
   var sh=document.createElement('div');sh.id='sheet';
   function opts(from,to,sel){var o='';for(var i=from;i<=to;i++)o+='<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(sname(x.p[i][0]))+' · '+hhmm(x.p[i][1])+'</option>';return o}
   sh.innerHTML='<div class="bg"></div><div class="pn"><h2>'+__('📍 Compartir mi viaje')+'</h2><div class="note">'+__('Quien reciba el enlace verá en directo dónde va tu tren y a qué hora llegas. No necesita cuenta.')+'</div>'+
-    '<div class="f" style="margin-top:8px"><label for="st-o">'+__('Subo en')+'</label><select id="st-o">'+opts(0,x.p.length-2,k)+'</select></div>'+
+    '<div class="f mt8"><label for="st-o">'+__('Subo en')+'</label><select id="st-o">'+opts(0,x.p.length-2,k)+'</select></div>'+
     '<div class="f"><label for="st-d">'+__('Bajo en')+'</label><select id="st-d">'+opts(k+1,x.p.length-1,j)+'</select></div>'+
-    '<div class="row" style="margin-top:12px"><button class="pri" id="st-ok" type="button">'+__('Compartir enlace')+'</button><button id="st-no" type="button">'+__('Cancelar')+'</button></div></div>';
+    '<div class="row mt12"><button class="pri" id="st-ok" type="button">'+__('Compartir enlace')+'</button><button id="st-no" type="button">'+__('Cancelar')+'</button></div></div>';
   document.body.appendChild(sh);
   var so=sh.querySelector('#st-o'),sd=sh.querySelector('#st-d');
   so.onchange=function(){var o=+so.value,cur=+sd.value;sd.innerHTML=opts(o+1,x.p.length-1,Math.max(cur,o+1))};
@@ -1883,13 +1860,13 @@ function renderShared(){
   b.innerHTML='<h2>'+__('📍 Viaje compartido')+'</h2>'+
     '<div class="hd"><span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+'</span><span class="big">'+__('Tren')+' '+esc(x.n)+'</span>'+st+'</div>'+
     (today?'':'<div class="warn">'+T('Este viaje es del {d}.',{d:new Date(D.day.date+'T12:00:00').toLocaleDateString(LOC[LANG],{weekday:'long',day:'numeric',month:'long'})})+'</div>')+
-    '<div class="big2" style="margin-top:10px">'+__('Llega a')+' '+esc(sname(x.p[j][0]))+'<br>'+(dd>=1?'<b class="es2">'+hhmm(arrAt)+'</b> <s class="old">'+hhmm(x.p[j][1])+'</s> <span class="dl">+'+dd+'′</span>':hhmm(x.p[j][1]))+'</div>'+
-    (eta?'<div style="margin-top:6px"><span class="cd" style="font-size:.95rem;padding:4px 14px">⏳ '+eta+'</span></div>':'')+
+    '<div class="big2 mt10">'+__('Llega a')+' '+esc(sname(x.p[j][0]))+'<br>'+(dd>=1?'<b class="es2">'+hhmm(arrAt)+'</b> <s class="old">'+hhmm(x.p[j][1])+'</s> <span class="dl">+'+dd+'′</span>':hhmm(x.p[j][1]))+'</div>'+
+    (eta?'<div class="mt6"><span class="cd" style="font-size:.95rem;padding:4px 14px">⏳ '+eta+'</span></div>':'')+
     '<div class="prog"><i style="width:'+pr+'%"></i></div>'+
     '<div class="note">'+esc(sname(x.p[k][0]))+' '+hhmm(x.p[k][2])+' → '+esc(sname(x.p[j][0]))+'</div>'+
-    (pos&&!cancel?'<div class="pos" style="margin-top:8px">'+esc(pos.txt)+'</div>':'')+
-    '<details class="tmd" style="margin-top:10px" open><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
-    '<table style="margin-top:8px"><thead><tr><th>'+__('Parada')+'</th><th class="t">'+__('Llega')+'</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    (pos&&!cancel?'<div class="pos mt8">'+esc(pos.txt)+'</div>':'')+
+    '<details class="tmd mt10" open><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
+    '<table class="mt8"><thead><tr><th>'+__('Parada')+'</th><th class="t">'+__('Llega')+'</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     '<div class="links"><button type="button" data-go="'+esc(x.n)+'|'+esc(x.l)+'">'+__('Ver ficha completa')+'</button><button type="button" data-t="home">'+__('Ir al inicio')+'</button></div>'+
     '<div class="est">'+__('Se actualiza solo cada 10 s.')+'</div>';
   drawTrainMap(x,false,true);
@@ -1948,22 +1925,22 @@ function openRefund(){
     '<div class="f"><label for="rf-t">'+__('Hora real de llegada')+'</label><input id="rf-t" type="time"></div>'+
     '<div id="rf-st" class="note" style="font-weight:650"></div>'+
     '<h3 style="margin:14px 0 4px;font-size:.95rem">'+__('Datos del viaje (ya rellenados):')+'</h3><div id="rf-data"></div>'+
-    '<details id="rf-me" style="margin-top:14px"><summary><b>'+__('👤 Mis datos (solo en este móvil)')+'</b></summary>'+
+    '<details id="rf-me" class="mt14"><summary><b>'+__('👤 Mis datos (solo en este móvil)')+'</b></summary>'+
       '<div class="note" style="margin:8px 0">'+__('Se guardan solo en este móvil, no en tu cuenta. Al abrir el formulario viajan en la dirección, solo dentro de tu móvil.')+'</div>'+
       '<div class="row"><div class="f"><label for="rm-n">'+__('Nombre')+'</label><input id="rm-n" autocomplete="off"></div><div class="f"><label for="rm-c">'+__('Apellidos')+'</label><input id="rm-c" autocomplete="off"></div></div>'+
-      '<div class="f" style="margin-top:8px"><label for="rm-i">'+__('DNI / NIE')+'</label><input id="rm-i" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></div>'+
-      '<div class="f" style="margin-top:8px"><label for="rm-a">'+__('Dirección')+'</label><input id="rm-a" autocomplete="off" maxlength="120"></div>'+
-      '<div class="row" style="margin-top:8px"><div class="f"><label for="rm-u">'+__('Número')+'</label><input id="rm-u" autocomplete="off" maxlength="10"></div><div class="f"><label for="rm-p">'+__('Piso')+'</label><input id="rm-p" autocomplete="off" maxlength="10"></div><div class="f"><label for="rm-z">'+__('Código postal')+'</label><input id="rm-z" autocomplete="off" inputmode="numeric" maxlength="5"></div></div>'+
-      '<div class="f" style="margin-top:8px"><label for="rm-l">'+__('Población')+'</label><input id="rm-l" autocomplete="off" maxlength="60"></div>'+
-      '<div class="f" style="margin-top:8px"><label for="rm-e">'+__('Correo electrónico')+'</label><input id="rm-e" type="email" autocomplete="off" maxlength="80"></div>'+
-      '<div id="rm-stat" class="note" style="margin-top:8px;font-weight:650"></div><div class="row" style="margin-top:10px"><button type="button" class="pri" id="rm-sv">'+__('Guardar en este móvil')+'</button><button type="button" id="rm-dl">'+__('Borrar mis datos')+'</button></div></details>'+
+      '<div class="f mt8"><label for="rm-i">'+__('DNI / NIE')+'</label><input id="rm-i" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></div>'+
+      '<div class="f mt8"><label for="rm-a">'+__('Dirección')+'</label><input id="rm-a" autocomplete="off" maxlength="120"></div>'+
+      '<div class="row mt8"><div class="f"><label for="rm-u">'+__('Número')+'</label><input id="rm-u" autocomplete="off" maxlength="10"></div><div class="f"><label for="rm-p">'+__('Piso')+'</label><input id="rm-p" autocomplete="off" maxlength="10"></div><div class="f"><label for="rm-z">'+__('Código postal')+'</label><input id="rm-z" autocomplete="off" inputmode="numeric" maxlength="5"></div></div>'+
+      '<div class="f mt8"><label for="rm-l">'+__('Población')+'</label><input id="rm-l" autocomplete="off" maxlength="60"></div>'+
+      '<div class="f mt8"><label for="rm-e">'+__('Correo electrónico')+'</label><input id="rm-e" type="email" autocomplete="off" maxlength="80"></div>'+
+      '<div id="rm-stat" class="note" style="margin-top:8px;font-weight:650"></div><div class="row mt10"><button type="button" class="pri" id="rm-sv">'+__('Guardar en este móvil')+'</button><button type="button" id="rm-dl">'+__('Borrar mis datos')+'</button></div></details>'+
     '<a class="pri" id="rf-go" href="https://rodalies.gencat.cat/ca/atencio_al_client/sollicitud-devolucio-xpress" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:14px;padding:14px;border-radius:10px;font-weight:700;text-decoration:none;background:var(--ac);color:var(--on)">'+__('Abrir formulario oficial')+'</a>'+
-    '<div class="note" style="margin-top:8px">'+__('Si guardaste tus datos, el marcador también los rellena. Adjunta tú las fotos del billete.')+'</div>'+
-    '<details style="margin-top:10px"><summary>'+__('Ajustes avanzados: rellenar el formulario con un marcador')+'</summary><ol class="note" style="padding-left:18px;margin:8px 0">'+
+    '<div class="note mt8">'+__('Si guardaste tus datos, el marcador también los rellena. Adjunta tú las fotos del billete.')+'</div>'+
+    '<details class="mt10"><summary>'+__('Ajustes avanzados: rellenar el formulario con un marcador')+'</summary><ol class="note" style="padding-left:18px;margin:8px 0">'+
       '<li>'+__('Una vez: toca «Copiar marcador», crea un marcador en Safari y pega el código como dirección.')+'</li>'+
       '<li>'+__('Cada viaje: abre el formulario desde aquí y toca ese marcador.')+'</li></ol>'+
       '<div class="row"><button type="button" id="rf-bm">'+__('Copiar marcador')+'</button></div></details>'+
-    '<div class="row" style="margin-top:12px"><button id="rf-x" type="button">'+__('Cerrar')+'</button></div></div>';
+    '<div class="row mt12"><button id="rf-x" type="button">'+__('Cerrar')+'</button></div></div>';
   document.body.appendChild(sh);
   var rows=[],RX={};
   function calc(){
@@ -1997,8 +1974,6 @@ function openRefund(){
   Object.keys(MF).forEach(function(k){$(MF[k]).value=ME[k]||''});
   if(Object.keys(ME).length)$('rf-me').open=false;
   function mePv(){}
-  function meSave(){try{localStorage.setItem('rod_me',JSON.stringify(ME));return true}catch(e){toast(__('No se han podido guardar.'));return false}}
-  function shrink(f,cb){var im=new Image(),st=typeof f==='string',u=st?f:URL.createObjectURL(f);im.onload=function(){var m=1000,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(!st)URL.revokeObjectURL(u);var q=.7,d=c.toDataURL('image/jpeg',q);while(d.length>3.2e5&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}cb(d)};im.onerror=function(){if(!st)URL.revokeObjectURL(u)};im.src=u}
   mePv();
   function meCollect(){var o={};Object.keys(MF).forEach(function(k){var v=$(MF[k]).value.trim();if(v)o[k]=v});if(!o.f1)delete o.f1;if(!o.f2)delete o.f2;return o}
   function meStat(){var n=Object.keys(MF).filter(function(k){return ME[k]}).length,f=(ME.f1?1:0)+(ME.f2?1:0),el=$('rm-stat');if(el)el.textContent=Object.keys(ME).length?T('Guardado en este móvil: {n} datos.',{n:n}):__('Aún no hay datos guardados.')}
@@ -2059,7 +2034,7 @@ function renderRecent(){
     else{
       b.hidden=false;
       b.innerHTML='<h2>'+__('🕘 Recientes')+'</h2>'+(!USER?'<div class="note">'+__('Inicia sesión para guardar los trenes que consultas.')+'</div>':
-        (RECENT.length?RECENT.map(recRow).join('')+'<div class="note" style="margin-top:6px">'+__('Se guardan en tu cuenta, por si necesitas reclamar.')+'</div>':
+        (RECENT.length?RECENT.map(recRow).join('')+'<div class="note mt6">'+__('Se guardan en tu cuenta, por si necesitas reclamar.')+'</div>':
         '<div class="note">'+__('Aún no has consultado ningún tren.')+'</div>'));
     }
   }
@@ -2073,7 +2048,7 @@ function openRecent(key){
   var rows=[[__('Fecha'),fdate(r.service_date)],[__('Línea'),r.line||'—'],[__('Nº de tren'),r.train_num],[__('Origen'),(r.origin||'')+(r.sched_dep!=null?' ('+hhmm(r.sched_dep)+')':'')],[__('Destino'),r.dest||''],[__('Hora prevista de llegada'),r.sched_arr!=null?hhmm(r.sched_arr):'—'],[__('Último retraso registrado'),recDelay(r)==null?__('sin datos de retraso'):(recDelay(r)>0?recDelay(r)+' min':__('A hora'))],[__('Consultado'),new Date(r.seen_at).toLocaleString(LOC[LANG],{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})]];
   var sh=document.createElement('div');sh.id='sheet';
   sh.innerHTML='<div class="bg"></div><div class="pn"><h2>'+__('Datos guardados de este tren')+'</h2>'+rows.map(function(q){return '<div class="fv"><div class="ft"><span class="note" style="display:block">'+esc(q[0])+'</span><b>'+esc(q[1])+'</b></div></div>'}).join('')+
-    '<div class="row" style="margin-top:12px"><button class="pri" id="rc-cp" type="button">'+__('Copiar datos')+'</button><button id="rc-x" type="button">'+__('Cerrar')+'</button></div></div>';
+    '<div class="row mt12"><button class="pri" id="rc-cp" type="button">'+__('Copiar datos')+'</button><button id="rc-x" type="button">'+__('Cerrar')+'</button></div></div>';
   document.body.appendChild(sh);
   function close(){sh.remove()}
   sh.querySelector('.bg').onclick=close;$('rc-x').onclick=close;
@@ -2111,7 +2086,7 @@ function renderSettings(){
   b.innerHTML=__('<div class="note">Elige el idioma de la aplicación.</div><div class="dchips" style="margin:10px 0">')+
     Object.keys(LANGS).map(function(k){return '<button type="button" data-lang="'+k+'" class="'+(k===LANG?'on':'')+'" style="width:auto;border-radius:12px;padding:10px 16px">'+LANGS[k]+'</button>'}).join('')+
     '</div><div class="note">'+(USER?__('Se guarda en tu cuenta y se aplicará cada vez que entres.'):__('Entra en tu cuenta para guardar el idioma y que se aplique en todos tus dispositivos.'))+'</div>'+
-    (USER?'':__('<button type="button" class="mini" data-t="acct" style="margin-top:8px">Entrar o crear cuenta</button>'))+'';
+    (USER?'':__('<button type="button" class="mini" data-t="acct" class="mt8">Entrar o crear cuenta</button>'))+'';
 }
 
 /* ---- Eventos ---- */

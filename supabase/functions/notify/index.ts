@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
   }
 
   if (testUser) {
-    const n = await sendTo(testUser, [{ title: "🚆 Rodalies", body: "Aviso de prueba: las notificaciones funcionan.", key: "test" + Date.now() }]);
+    const n = await sendTo(testUser, [{ title: "Rodalies", body: "Aviso de prueba: las notificaciones funcionan.", key: "test" + Date.now() }]);
     return Response.json({ test: true, sent: n });
   }
 
@@ -210,8 +210,8 @@ Deno.serve(async (req) => {
         const st = stat(x);
         if (nowMin > x.arr + Math.max(st.d, 0) + 15) continue;
         const nm = `Tren ${x.n} (${x.l}) ${sname(x.p[0][0])} → ${sname(x.p[x.p.length - 1][0])}`;
-        if (st.cancel) { if (P.cancels) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|C`, title: "🚫 Tren cancelado", body: `${nm}, ${hh(x.dep)}` }); }
-        else if (st.d >= md && P.delays) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|D`, title: `⏱ Retraso de ${st.d} min`, body: `${nm}, sale a las ${hh(x.dep)}` });
+        if (st.cancel) { if (P.cancels) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|C`, title: "Tren cancelado", body: `${nm}, ${hh(x.dep)}` }); }
+        else if (st.d >= md && P.delays) push(f.user_id, { key: `${f.id}|${date}|${x.l}|${x.n}|D`, title: `Retraso de ${st.d} min`, body: `${nm}, sale a las ${hh(x.dep)}` });
       }
     } else if (f.kind === "route") {
       // Trayectos: no avisan de retrasos de cada tren (serían decenas al día); solo aportan sus líneas para las incidencias de línea
@@ -250,7 +250,7 @@ Deno.serve(async (req) => {
       if (nowMin < real - 3 || nowMin > real + 240) continue;
       push(c.uid, {
         key: `${c.uid}|R|${date}|${x.l}|${x.n}`,
-        title: "💶 Ya puedes reclamar",
+        title: "Ya puedes reclamar",
         body: `Tren ${x.n} (${x.l}) llegó a ${sname(x.p[j][0])} con ${d} min de retraso. Tienes 24 h (hasta las ${hh(real)} de mañana) para pedir la devolución.`,
         url: `/Rodalies/#reclamar-${x.n}-${x.l}`,
       });
@@ -310,10 +310,10 @@ Deno.serve(async (req) => {
     for (const a of alerts) {
       const mine = [...a.lines].filter((l: string) => linesOf[uid].has(l));
       if (a.wide && mine.length) {
-        push(uid, { key: `A|${a.id}`, title: `⚠️ Incidencia ${mine.join(", ")}`, body: a.text.slice(0, 220) });
+        push(uid, { key: `A|${a.id}`, title: `Incidencia ${mine.join(", ")}`, body: a.text.slice(0, 220) });
       } else if (trainsOf[uid] && [...a.trains].some((n: string) => trainsOf[uid].has(n))) {
         const n = [...a.trains].find((q: string) => trainsOf[uid].has(q));
-        push(uid, { key: `A|${a.id}`, title: `⚠️ Incidencia en tu tren ${n}`, body: a.text.slice(0, 220) });
+        push(uid, { key: `A|${a.id}`, title: `Incidencia en tu tren ${n}`, body: a.text.slice(0, 220) });
       }
     }
   }
@@ -335,7 +335,7 @@ Deno.serve(async (req) => {
     for (const l of Object.keys(wideLate)) {
       if (!linesOf[uid].has(l)) continue;
       const r = wideLate[l];
-      push(uid, { key: `W|${l}|${date}|${Math.floor(now / (3 * 3600e3))}`, title: `⚠️ ${l}: retrasos generalizados`, body: `${r.late} de ${r.n} trenes en circulación van con 15+ min de retraso (hasta ${r.mx} min).` });
+      push(uid, { key: `W|${l}|${date}|${Math.floor(now / (3 * 3600e3))}`, title: `${l}: retrasos generalizados`, body: `${r.late} de ${r.n} trenes en circulación van con 15+ min de retraso (hasta ${r.mx} min).` });
     }
   }
 
@@ -347,7 +347,7 @@ Deno.serve(async (req) => {
     expLeft = left;
     if (left <= 7) {
       const { data: adm2 } = await sb.from("app_admins").select("user_id");
-      for (const a of adm2 || []) push(a.user_id, { key: `E|${lastD}|${date}`, title: "📅 Horarios a punto de caducar", body: `Los horarios llegan hasta el ${lastD.split("-").reverse().join("/")} (${left} días). Revisa la actualización automática o fuérzala desde Administración.`, url: "/Rodalies/" });
+      for (const a of adm2 || []) push(a.user_id, { key: `E|${lastD}|${date}`, title: "Horarios a punto de caducar", body: `Los horarios llegan hasta el ${lastD.split("-").reverse().join("/")} (${left} días). Revisa la actualización automática o fuérzala desde Administración.`, url: "/Rodalies/" });
     }
   } catch (e: A) { errs.push("exp:" + String(e.message || e)); }
   // Vigilancia del feed de Renfe: si deja de responder, se registra y se avisa a los administradores (máx. 1 vez/hora)
@@ -363,7 +363,7 @@ Deno.serve(async (req) => {
     const sustained = (recent || []).length >= 3;
     if (sustained && (!rec || !rec.length)) {
       const { data: adm } = await sb.from("app_admins").select("user_id");
-      for (const a of adm || []) await sendTo(a.user_id, [{ title: "🛠️ Feed de Renfe con problemas", body: errs.join(" | ").slice(0, 160), key: "feed" + now, url: "/Rodalies/" }]);
+      for (const a of adm || []) await sendTo(a.user_id, [{ title: "Feed de Renfe con problemas", body: errs.join(" | ").slice(0, 160), key: "feed" + now, url: "/Rodalies/" }]);
       await sb.from("feed_log").update({ alerted: true }).eq("alerted", false).gt("ts", new Date(now - 60e3).toISOString());
     }
   }
