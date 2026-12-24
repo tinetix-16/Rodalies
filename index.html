@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.4 · 2026-12-24 15:03">
+<meta name="app-version" content="v1.5 · 2026-12-24 15:11">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=37"></script>
+<script src="i18n.js?v=38"></script>
 <script src="icons.js?v=3" defer></script>
 </head>
 <body>
@@ -165,7 +165,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.4 · 2026-12-24 15:03 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.5 · 2026-12-24 15:11 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -186,6 +186,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
         <div class="row" style="margin-top:8px"><input id="num" aria-label="Número de tren" inputmode="numeric" placeholder="Número de tren (ej. 28450)" autocomplete="off" style="flex:1"><button class="pri" id="go" type="button">Buscar</button></div>
       </details>
     </div>
+    <div class="gleg" id="gxleg" role="note"><span class="gl"><span class="gi gx-gps">🎯</span>GPS en directo</span><span class="gl"><span class="gi gx-delay">🛰</span>Sin GPS</span><span class="gl"><span class="gi gx-sched">🕘</span>Solo horario</span></div>
     <div class="warn" id="livebar">Conectando con el feed de Renfe…</div>
     <details id="diag" class="note" hidden><summary>Diagnóstico del feed (para depurar)</summary><div style="margin:6px 0"><div class="est">Intermediario propio (Cloudflare Worker), opcional:</div><input id="fpx" aria-label="Dirección del intermediario" placeholder="https://rodalies.TU-USUARIO.workers.dev" style="width:100%;box-sizing:border-box"><button type="button" id="fpxs">Guardar y reintentar</button></div><pre id="diagtxt" style="white-space:pre-wrap;word-break:break-all;user-select:all;font-size:.72rem"></pre></details>
     <div id="results"></div>
@@ -505,7 +506,7 @@ function renderTrain(x,k,j){
   var st=pos?'<span class="st '+(pos.k||'')+'">'+pos.st+'</span>':__('<span class="st">Programado</span>');
   var srcTxt=!pos?'':pos.src==='real'?'':pos.src==='est'?__('Posición estimada con el retraso real.'):(liveWhy(x)?liveWhy(x)+' ':'')+__('Posición según horario.');
   var dn=isToday()?curDelay(x):null;
-  return '<div class="card">'+gxBanner(x)+'<div class="hd th">'+gxIcon(x)+'<span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+'<span class="rd">'+(dn!=null&&Math.round(dn)>=1?'<span class="dl big2">+'+Math.round(dn)+'′</span>':'')+'</span></div><div class="hd" style="margin-top:6px;gap:6px">'+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
+  return '<div class="card">'+gxBanner(x)+'<div class="hd th">'+gxIcon(x,true)+'<span class="badge" style="background:'+color(x.l)+'">'+esc(lbl(x))+__('</span><span class="big">Tren ')+esc(x.n)+'</span>'+st+'<span class="rd">'+(dn!=null&&Math.round(dn)>=1?'<span class="dl big2">+'+Math.round(dn)+'′</span>':'')+'</span></div><div class="hd" style="margin-top:6px;gap:6px">'+accChip(x)+(x.added?__('<span class="st">Servicio especial</span>'):'')+'</div>'+
    '<div style="margin-top:6px">'+'<span class="inl">'+esc(sname(x.o))+' <b>'+tmc(x.dep,delayAt(x,0))+'</b> → '+esc(sname(x.d))+' <b>'+tmc(x.arr,delayAt(x,x.p.length-1))+'</b></span></div>'+(cdHtml(x,k)?'<div style="margin-top:8px">'+cdHtml(x,k).replace('class="cd"','class="cd" style="font-size:.95rem;padding:4px 14px"')+'</div>':'')+
    (pos?'<div class="pos">'+esc(pos.txt)+'</div>'+(srcTxt?'<div class="est">'+srcTxt+'</div>':''):'')+incidentsHtml(x)+
    '</div><div class="card"><details class="tmd"'+(LV.tmOpen?' open':'')+'><summary><b>'+__('🗺️ Ver en el mapa')+'</b></summary><div id="tm-slot"></div></details>'+
@@ -667,7 +668,7 @@ function drawTrains(){
   if(M.focus&&selP&&selP.lat!=null)M.focusPos=[selP.lat,selP.lon];
   if(selX&&selP){
     var d=selP.d,srcTxt=selP.src==='real'?'':selP.src==='est'?__('Posición estimada con el retraso real.'):__('Posición según horario.');
-    $('mpick').innerHTML='<div class="card" style="margin:10px 0 0"><div class="hd">'+gxIcon(selX)+'<span class="badge" style="background:'+c+'">'+esc(selX.l)+__('</span><span class="big">Tren ')+esc(selX.n)+'</span><span class="st '+(selP.k||'')+'">'+selP.st+'</span></div>'+
+    $('mpick').innerHTML='<div class="card" style="margin:10px 0 0"><div class="hd">'+gxIcon(selX,true)+'<span class="badge" style="background:'+c+'">'+esc(selX.l)+__('</span><span class="big">Tren ')+esc(selX.n)+'</span><span class="st '+(selP.k||'')+'">'+selP.st+'</span></div>'+
       '<div style="margin-top:4px">'+esc(sname(selX.o))+' '+hhmm(selX.dep)+' → '+esc(sname(selX.d))+' '+hhmm(selX.arr)+'</div><div class="pos">'+esc(selP.txt)+'</div>'+
       '<div class="links"><button type="button" data-go="'+esc(selX.n)+'|'+esc(selX.l)+__('">Ver ficha y paradas</button>')+
       '<a href="https://www.google.com/maps?q='+selP.lat.toFixed(5)+','+selP.lon.toFixed(5)+__('" target="_blank" rel="noopener">Ver posición en Google Maps</a></div>')+
