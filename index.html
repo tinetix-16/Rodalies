@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.6 · 2026-12-24 15:15">
+<meta name="app-version" content="v1.7 · 2026-12-24 15:17">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -29,7 +29,7 @@
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1"></script>
 <script src="i18n.js?v=38"></script>
-<script src="icons.js?v=3" defer></script>
+<script src="icons.js?v=4" defer></script>
 </head>
 <body>
 <style>
@@ -67,6 +67,27 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 #dnav button{width:100%;text-align:left;padding:13px 14px;border-radius:12px;font-weight:600}
 #dnav button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 #dnav .dh button{width:auto;padding:6px 12px}
+#dnav{background:#000;gap:0;overflow-y:auto}
+#dnav .dg{background:var(--card);border-radius:12px;margin:0 0 14px;overflow:hidden}
+#dnav .dg:not(:has(button:not([hidden]))){display:none}
+#dnav .dg button{position:relative;display:block;width:100%;border:0;border-radius:0;background:transparent;color:var(--tx);padding:12px 34px 12px 54px;min-height:50px;font-weight:500;font-size:.98rem;text-align:left}
+#dnav .dg button+button{border-top:.5px solid var(--bd)}
+#dnav .dg button:active,#dnav .dg button.on{background:#ffffff14;color:var(--tx)}
+#dnav .dg button::before{content:"";position:absolute;left:14px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:7px;background:var(--cc,#8e8e93)}
+#dnav .dg button::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-5px;border:solid #636366;border-width:2px 2px 0 0;transform:rotate(45deg)}
+#dnav .dg button .ic:first-child{position:absolute;left:14px;top:50%;width:28px;height:28px;margin-top:-14px;background:#fff;-webkit-mask-size:17px;mask-size:17px;-webkit-mask-position:center;mask-position:center}
+#dnav button[data-t=home]{--cc:#ff7a1a}#dnav button[data-t=sched]{--cc:#30a46c}#dnav button[data-t=map]{--cc:#3478f6}#dnav button[data-t=fav]{--cc:#e5a50a}
+#dnav button[data-t=acct]{--cc:#5e5ce6}#dnav button[data-t=pass]{--cc:#0e9aa7}#dnav button[data-t=notif]{--cc:#e5484d}#dnav button[data-t=set]{--cc:#8e8e93}
+#dnav button[data-t=stats]{--cc:#af52de}#dnav button[data-t=admin]{--cc:#636366}#dnav button[data-t=install]{--cc:#30a46c}#dnav button[data-t=about]{--cc:#3478f6}
+/* interruptores estilo iOS */
+.opt{align-items:center;gap:12px;justify-content:space-between}
+.opt input[type=checkbox]{-webkit-appearance:none;appearance:none;order:2;flex:none;width:46px;height:28px;margin:0;border-radius:14px;background:#39393d;position:relative;transition:background .2s;border:0}
+.opt input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:transform .2s}
+.opt input[type=checkbox]:checked{background:var(--ac)}
+.opt input[type=checkbox]:checked::after{transform:translateX(18px)}
+.opt input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.opt+.opt{border-top:.5px solid var(--bd)}
+.opt{padding:10px 0;min-height:48px}
 .hero{padding:16px}.hero h2,.card h2{margin:0 0 6px;font-size:1.05rem}
 .bigk{font-size:2rem;font-weight:750;line-height:1.1}.bigk.ok{color:var(--ok)}.bigk.warn{color:var(--wa)}.bigk.bad{color:var(--ac)}
 .bar{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}.bar i.warn{background:var(--wa)}.bar i.bad{background:var(--ac)}
@@ -113,18 +134,26 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 </header></div>
 <div id="drawer" hidden><div id="scrim"></div><nav id="dnav" aria-label="Menú">
   <div class="dh"><b><span style="color:var(--ac)">●</span> Rodalies</b><button id="dclose" type="button" aria-label="Cerrar menú">✕</button></div>
-  <button type="button" data-t="home">🏠 Inicio</button>
-  <button type="button" data-t="sched">🚆 Horarios</button>
-  <button type="button" data-t="map">🗺️ Mapa</button>
-  <button type="button" data-t="fav">⭐ Favoritos</button>
-  <button type="button" data-t="notif">🔔 Notificaciones</button>
-  <button type="button" data-t="pass">🎫 Mi abono</button>
-  <button type="button" data-t="acct">👤 Mi cuenta</button>
-  <button type="button" data-t="set">⚙️ Ajustes</button>
-  <button type="button" data-t="stats" id="dn-stats" hidden>📊 Estadísticas</button>
-  <button type="button" data-t="admin" id="dn-admin" hidden>🛠️ Administración</button>
-  <button type="button" data-t="install">📲 Instalar la app</button>
-  <button type="button" data-t="about">ℹ️ Acerca de</button>
+  <div class="dg">
+    <button type="button" data-t="home">🏠 Inicio</button>
+    <button type="button" data-t="sched">🚆 Horarios</button>
+    <button type="button" data-t="map">🗺️ Mapa</button>
+    <button type="button" data-t="fav">⭐ Favoritos</button>
+  </div>
+  <div class="dg">
+    <button type="button" data-t="acct">👤 Mi cuenta</button>
+    <button type="button" data-t="pass">🎫 Mi abono</button>
+    <button type="button" data-t="notif">🔔 Notificaciones</button>
+    <button type="button" data-t="set">⚙️ Ajustes</button>
+  </div>
+  <div class="dg" id="dg-adm">
+    <button type="button" data-t="stats" id="dn-stats" hidden>📊 Estadísticas</button>
+    <button type="button" data-t="admin" id="dn-admin" hidden>🛠️ Administración</button>
+  </div>
+  <div class="dg">
+    <button type="button" data-t="install">📲 Instalar la app</button>
+    <button type="button" data-t="about">ℹ️ Acerca de</button>
+  </div>
 </nav></div>
 
 <main>
@@ -165,7 +194,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.6 · 2026-12-24 15:15 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.7 · 2026-12-24 15:17 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>

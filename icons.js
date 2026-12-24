@@ -2,6 +2,7 @@
 (function(){
 var S='stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" fill="none" stroke="#000"';
 var I={
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.700h.01"/>',
 star:'<path d="M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
 bell:'<path d="M6 9.5a6 6 0 0112 0c0 6 2.5 7.5 2.5 7.5h-17S6 15.5 6 9.5z"/><path d="M10 20.5a2 2 0 004 0"/>',
 bellx:'<path d="M6 9.5a6 6 0 0112 0c0 6 2.5 7.5 2.5 7.5h-17S6 15.5 6 9.5z"/><path d="M10 20.5a2 2 0 004 0M4 3.5l16 17"/>',
@@ -42,7 +43,7 @@ tool:'<path d="M14.7 6.300a1 1 0 000 1.400l1.6 1.600a1 1 0 001.4 0l3.770-3.770a6
 mega:'<path d="M4 9.500v5h3l8 5V4.500l-8 5z"/><path d="M19 9a4 4 0 010 6"/>',
 radio:'<circle cx="12" cy="12" r="1.8"/><path d="M8 8a5.7 5.7 0 000 8M16 8a5.7 5.7 0 010 8M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/>'
 };
-var M={'🎯':'gps','🛰':'gpsoff','📲':'phonedl','⭐':'star','🔔':'bell','🔕':'bellx','🎫':'ticket','🚆':'train','⚠':'alert','📍':'pin','🗺':'map','♿':'access','🧾':'receipt','🔒':'lock','📤':'share','👤':'user','⏱':'timer','🛤':'rails','🕘':'clock','⚙':'gear','🔁':'repeat','⏸':'pause','♾':'inf','➕':'plus','🏠':'home','🔄':'refresh','🚧':'works','🔑':'key','📴':'wifix','🚫':'ban','💶':'euro','🌙':'moon','📋':'clip','✅':'ok','⏳':'glass','📊':'chart','🛠':'tool','📣':'mega','📡':'radio'};
+var M={'ℹ':'info','🎯':'gps','🛰':'gpsoff','📲':'phonedl','⭐':'star','🔔':'bell','🔕':'bellx','🎫':'ticket','🚆':'train','⚠':'alert','📍':'pin','🗺':'map','♿':'access','🧾':'receipt','🔒':'lock','📤':'share','👤':'user','⏱':'timer','🛤':'rails','🕘':'clock','⚙':'gear','🔁':'repeat','⏸':'pause','♾':'inf','➕':'plus','🏠':'home','🔄':'refresh','🚧':'works','🔑':'key','📴':'wifix','🚫':'ban','💶':'euro','🌙':'moon','📋':'clip','✅':'ok','⏳':'glass','📊':'chart','🛠':'tool','📣':'mega','📡':'radio'};
 var keys=Object.keys(M),RX=new RegExp('('+keys.join('|')+')\\uFE0F?','g'),RT=new RegExp('('+keys.join('|')+')');
 var URI={};
 function uri(n){return URI[n]||(URI[n]='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '+S+'>'+I[n]+'</svg>')+'")')}
