@@ -351,11 +351,17 @@ Deno.serve(async (req) => {
     }
   } catch (e: A) { errs.push("exp:" + String(e.message || e)); }
   // Vigilancia del feed de Renfe: si deja de responder, se registra y se avisa a los administradores (máx. 1 vez/hora)
-  if (!ntu && !errs.length) errs.push("trip_updates sin datos");
+  // De 1:00 a 5:00 (Madrid) no hay trenes y el feed va vacío: no es una avería.
+  const nightHour = +madridParts(now).hour;
+  const isNight = nightHour >= 1 && nightHour < 5;
+  if (!ntu && !errs.length && !isNight) errs.push("trip_updates sin datos");
   if (errs.length && !dry) {
     await sb.from("feed_log").insert({ err: errs.join(" | ").slice(0, 300) });
     const { data: rec } = await sb.from("feed_log").select("id").eq("alerted", true).gt("ts", new Date(now - 3600e3).toISOString()).limit(1);
-    if (!rec || !rec.length) {
+    // Solo se avisa si falla de forma sostenida: 3 comprobaciones seguidas (cron cada 2 min) en los últimos ~5 min
+    const { data: recent } = await sb.from("feed_log").select("id").gt("ts", new Date(now - 5.5 * 60e3).toISOString());
+    const sustained = (recent || []).length >= 3;
+    if (sustained && (!rec || !rec.length)) {
       const { data: adm } = await sb.from("app_admins").select("user_id");
       for (const a of adm || []) await sendTo(a.user_id, [{ title: "🛠️ Feed de Renfe con problemas", body: errs.join(" | ").slice(0, 160), key: "feed" + now, url: "/Rodalies/" }]);
       await sb.from("feed_log").update({ alerted: true }).eq("alerted", false).gt("ts", new Date(now - 60e3).toISOString());
