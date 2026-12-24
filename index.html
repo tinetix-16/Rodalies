@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.12 · 2026-12-24 16:13">
+<meta name="app-version" content="v1.13 · 2026-12-24 16:49">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -28,8 +28,8 @@
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=41"></script>
-<script src="icons.js?v=5" defer></script>
+<script src="i18n.js?v=42"></script>
+<script src="icons.js?v=6" defer></script>
 </head>
 <body>
 <style>
@@ -92,6 +92,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px}
 .gbtn .gl2{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--tx);color:var(--bg);font-weight:700;font-size:.8rem}
 .orl{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--mut);font-size:.8rem}.orl::before,.orl::after{content:"";flex:1;height:1px;background:var(--bd)}
+#dnav #dn-out{color:#ff6b6b}#dnav #dn-out::after{display:none}#dnav #dn-out .ic:first-child{background:#ff6b6b}
 .hero{padding:16px}.hero h2,.card h2{margin:0 0 6px;font-size:1.05rem}
 .bigk{font-size:2rem;font-weight:750;line-height:1.1}.bigk.ok{color:var(--ok)}.bigk.warn{color:var(--wa)}.bigk.bad{color:var(--ac)}
 .bar{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}.bar i.warn{background:var(--wa)}.bar i.bad{background:var(--ac)}
@@ -156,6 +157,9 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
     <button type="button" data-t="install">📲 Instalar la app</button>
     <button type="button" data-t="about">ℹ️ Acerca de</button>
   </div>
+  <div class="dg" id="dg-out">
+    <button type="button" id="dn-out" hidden>🚪 Cerrar sesión</button>
+  </div>
 </nav></div>
 
 <main>
@@ -196,7 +200,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.12 · 2026-12-24 16:13 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.13 · 2026-12-24 16:49 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -899,7 +903,8 @@ function livePos(x){
 }
 var ADMIN_EMAIL='tinetix@gmail.com';
 function isAdmin(){return !!(USER&&USER.email&&USER.email.toLowerCase()===ADMIN_EMAIL)}
-function applyAdmin(){var d=$('diag');if(d){var ac=$('view-admin');if(ac&&d.parentNode!==ac.firstElementChild)ac.firstElementChild.appendChild(d);d.hidden=!isAdmin()}var n=$('dn-admin');if(n)n.hidden=!isAdmin();var n2=$('dn-stats');if(n2)n2.hidden=!isAdmin();if(!isAdmin()&&(($('view-admin')&&!$('view-admin').hidden)||($('view-stats')&&!$('view-stats').hidden)))setTab('home')}
+function applyOut(){var o=$('dn-out');if(o)o.hidden=!USER}
+function applyAdmin(){applyOut();var d=$('diag');if(d){var ac=$('view-admin');if(ac&&d.parentNode!==ac.firstElementChild)ac.firstElementChild.appendChild(d);d.hidden=!isAdmin()}var n=$('dn-admin');if(n)n.hidden=!isAdmin();var n2=$('dn-stats');if(n2)n2.hidden=!isAdmin();if(!isAdmin()&&(($('view-admin')&&!$('view-admin').hidden)||($('view-stats')&&!$('view-stats').hidden)))setTab('home')}
 function diagStr(){return JSON.stringify({ok:LV.ok,error:LV.err,vpError:LV.vpErr,ruta:['worker','directo','allorigins','codetabs','thingproxy','corsproxy'][LV.route],intentos:LV.tried,conRetraso:LV.nd,sinParadaCoincidente:LV.nd0,tripUpdates:{entities:LV.ntu,emparejados:LV.matched,tripIds:LV.tuIds,sinEmparejar:LV.unm,primeraEntidad:LV.tuSample},posiciones:{entities:LV.nvp,emparejados:LV.vpm,tripIds:LV.vpIds,sinEmparejar:LV.unmVp,primeraEntidad:LV.vpSample}},null,1)}
 function liveWhy(x){
   if(!isToday())return '';
@@ -1185,7 +1190,7 @@ function fillPassForm(){
 function openDrawer(){$('drawer').hidden=false}
 function closeDrawer(){var d=$('drawer');if(d)d.hidden=true}
 function passInit(){
-  $('menub').onclick=openDrawer;$('scrim').onclick=closeDrawer;$('dclose').onclick=closeDrawer;
+  $('menub').onclick=openDrawer;$('dn-out').onclick=function(){if(!confirm(__('¿Cerrar sesión?')))return;closeDrawer();if(SB)SB.auth.signOut().then(function(){toast(__('Sesión cerrada.'))})};$('scrim').onclick=closeDrawer;$('dclose').onclick=closeDrawer;
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer()});
   $('homelink').onclick=function(){setTab('home')};$('homelink').onkeydown=function(e){if(e.key==='Enter')setTab('home')};
   $('chip').onclick=function(){var k=passInfo().kind;setTab(k==='locked'?'acct':(k==='none'?'pass':'home'))};

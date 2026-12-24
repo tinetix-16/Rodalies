@@ -2,6 +2,7 @@
 (function(){
 var S='stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" fill="none" stroke="#000"';
 var I={
+logout:'<path d="M14 4.500H7A2.500 2.500 0 004.500 7v10A2.500 2.500 0 007 19.500h7M10 12h10M16.500 8.500L20 12l-3.500 3.500"/>',
 menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
 close:'<path d="M6 6l12 12M18 6L6 18"/>',
 refresh:'<path d="M20 11a8 8 0 00-14.5-4M4 5v3.500h3.500M4 13a8 8 0 0014.500 4M20 19v-3.500h-3.500"/>',
@@ -48,7 +49,7 @@ tool:'<path d="M14.7 6.300a1 1 0 000 1.400l1.6 1.600a1 1 0 001.4 0l3.770-3.770a6
 mega:'<path d="M4 9.500v5h3l8 5V4.500l-8 5z"/><path d="M19 9a4 4 0 010 6"/>',
 radio:'<circle cx="12" cy="12" r="1.8"/><path d="M8 8a5.7 5.7 0 000 8M16 8a5.7 5.7 0 010 8M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/>'
 };
-var M={'☰':'menu','✕':'close','↻':'refresh','📅':'cal','←':'back','ℹ':'info','🎯':'gps','🛰':'gpsoff','📲':'phonedl','⭐':'star','🔔':'bell','🔕':'bellx','🎫':'ticket','🚆':'train','⚠':'alert','📍':'pin','🗺':'map','♿':'access','🧾':'receipt','🔒':'lock','📤':'share','👤':'user','⏱':'timer','🛤':'rails','🕘':'clock','⚙':'gear','🔁':'repeat','⏸':'pause','♾':'inf','➕':'plus','🏠':'home','🔄':'refresh','🚧':'works','🔑':'key','📴':'wifix','🚫':'ban','💶':'euro','🌙':'moon','📋':'clip','✅':'ok','⏳':'glass','📊':'chart','🛠':'tool','📣':'mega','📡':'radio'};
+var M={'🚪':'logout','☰':'menu','✕':'close','↻':'refresh','📅':'cal','←':'back','ℹ':'info','🎯':'gps','🛰':'gpsoff','📲':'phonedl','⭐':'star','🔔':'bell','🔕':'bellx','🎫':'ticket','🚆':'train','⚠':'alert','📍':'pin','🗺':'map','♿':'access','🧾':'receipt','🔒':'lock','📤':'share','👤':'user','⏱':'timer','🛤':'rails','🕘':'clock','⚙':'gear','🔁':'repeat','⏸':'pause','♾':'inf','➕':'plus','🏠':'home','🔄':'refresh','🚧':'works','🔑':'key','📴':'wifix','🚫':'ban','💶':'euro','🌙':'moon','📋':'clip','✅':'ok','⏳':'glass','📊':'chart','🛠':'tool','📣':'mega','📡':'radio'};
 var keys=Object.keys(M),RX=new RegExp('('+keys.join('|')+')\\uFE0F?','g'),RT=new RegExp('('+keys.join('|')+')');
 var URI={};
 function uri(n){return URI[n]||(URI[n]='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '+S+'>'+I[n]+'</svg>')+'")')}
