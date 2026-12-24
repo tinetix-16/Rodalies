@@ -14,6 +14,8 @@ access:'<circle cx="11" cy="4.5" r="1.5"/><path d="M11 8v6h5l2.5 5.500M8 11.500a
 receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
 lock:'<rect x="5.5" y="11" width="13" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 017 0v3"/>',
 share:'<path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/>',
+gps:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+gpsoff:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M4 3.5l16 17"/>',
 phonedl:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 8v6M9.5 11.5L12 14l2.5-2.5M10.5 18.5h3"/>',
 user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
 timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.500v4l2.5 1.500M9.5 2.500h5"/>',
@@ -40,7 +42,7 @@ tool:'<path d="M14.7 6.300a1 1 0 000 1.400l1.6 1.600a1 1 0 001.4 0l3.770-3.770a6
 mega:'<path d="M4 9.500v5h3l8 5V4.500l-8 5z"/><path d="M19 9a4 4 0 010 6"/>',
 radio:'<circle cx="12" cy="12" r="1.8"/><path d="M8 8a5.7 5.7 0 000 8M16 8a5.7 5.7 0 010 8M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/>'
 };
-var M={'📲':'phonedl','⭐':'star','🔔':'bell','🔕':'bellx','🎫':'ticket','🚆':'train','⚠':'alert','📍':'pin','🗺':'map','♿':'access','🧾':'receipt','🔒':'lock','📤':'share','👤':'user','⏱':'timer','🛤':'rails','🕘':'clock','⚙':'gear','🔁':'repeat','⏸':'pause','♾':'inf','➕':'plus','🏠':'home','🔄':'refresh','🚧':'works','🔑':'key','📴':'wifix','🚫':'ban','💶':'euro','🌙':'moon','📋':'clip','✅':'ok','⏳':'glass','📊':'chart','🛠':'tool','📣':'mega','📡':'radio'};
+var M={'🎯':'gps','🛰':'gpsoff','📲':'phonedl','⭐':'star','🔔':'bell','🔕':'bellx','🎫':'ticket','🚆':'train','⚠':'alert','📍':'pin','🗺':'map','♿':'access','🧾':'receipt','🔒':'lock','📤':'share','👤':'user','⏱':'timer','🛤':'rails','🕘':'clock','⚙':'gear','🔁':'repeat','⏸':'pause','♾':'inf','➕':'plus','🏠':'home','🔄':'refresh','🚧':'works','🔑':'key','📴':'wifix','🚫':'ban','💶':'euro','🌙':'moon','📋':'clip','✅':'ok','⏳':'glass','📊':'chart','🛠':'tool','📣':'mega','📡':'radio'};
 var keys=Object.keys(M),RX=new RegExp('('+keys.join('|')+')\\uFE0F?','g'),RT=new RegExp('('+keys.join('|')+')');
 var URI={};
 function uri(n){return URI[n]||(URI[n]='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '+S+'>'+I[n]+'</svg>')+'")')}
