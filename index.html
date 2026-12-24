@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026-12-23 02:45">
+<meta name="app-version" content="2026-12-24 09:20">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1"></script>
-<script src="i18n.js?v=32"></script>
+<script src="i18n.js?v=33"></script>
 <script src="icons.js?v=1" defer></script>
 </head>
 <body>
@@ -149,7 +149,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Consulta de horarios de Rodalies de Catalunya con retrasos y posición de los trenes a partir de los datos abiertos de Renfe (licencia CC BY 4.0). Proyecto no oficial, sin relación con Renfe, Rodalies de Catalunya ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-23 02:45 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión 2026-12-24 09:20 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación deducida de los horarios. Tu abono, tus favoritos y tu idioma se guardan en tu cuenta.</p>
     </div>
@@ -1590,16 +1590,56 @@ function offlineBar(){
 window.addEventListener('online',function(){offlineBar();try{refreshLive(true)}catch(e){}});
 window.addEventListener('offline',offlineBar);
 
-function forceUpdate(){
-  toast(__('Actualizando…'));
-  var jobs=[];
+var UPD={pend:null,timer:null,busyScr:false};
+/* Pantalla de actualización: ruedas dentadas de trazo fino, mínimo 10 s, para que no haya sensación de parpadeo */
+var UPDSCR=null;
+function gearPath(cx,cy,ro,ri,n,ph){var d='',s=2*Math.PI/n,o=[[ri,-.32],[ro,-.18],[ro,.18],[ri,.32]];for(var i=0;i<n;i++){var a=ph+i*s;o.forEach(function(q,k){var t=a+q[1]*s;d+=(i===0&&k===0?'M':'L')+(cx+q[0]*Math.cos(t)).toFixed(2)+' '+(cy+q[0]*Math.sin(t)).toFixed(2)+' '})}return d+'Z'}
+function gearHub(cx,cy,r){return 'M'+(cx+r)+' '+cy+'A'+r+' '+r+' 0 1 1 '+(cx-r)+' '+cy+'A'+r+' '+r+' 0 1 1 '+(cx+r)+' '+cy+'Z'}
+function updScreen(opts){
+  opts=opts||{};
+  if(!$('updscr-css')){
+    var st=document.createElement('style');st.id='updscr-css';
+    st.textContent='#updscr{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:1;transition:opacity .5s ease}'+
+    '#updscr.out{opacity:0;pointer-events:none}'+
+    '#updscr svg{display:block}'+
+    '#updscr .g1,#updscr .g2{transform-box:fill-box;transform-origin:center}'+
+    '#updscr .g1{animation:updsp 10s linear infinite}#updscr .g2{animation:updsp 5s linear infinite reverse}'+
+    '@keyframes updsp{to{transform:rotate(360deg)}}'+
+    '#updscr .t{font:500 11px var(--mono);letter-spacing:.2em;color:var(--tx);text-transform:uppercase;text-align:center}'+
+    '#updscr .s{font:11px var(--mono);letter-spacing:.04em;color:var(--mut);text-align:center;min-height:15px}'+
+    '#updscr .b{width:56%;max-width:220px;height:1px;background:var(--bd);position:relative}'+
+    '#updscr .b i{position:absolute;left:0;top:0;height:1px;width:0;background:var(--ac)}'+
+    '#updscr.run .b i{animation:updfl 10s linear forwards}@keyframes updfl{to{width:100%}}'+
+    '@media (prefers-reduced-motion:reduce){#updscr .g1,#updscr .g2{animation:none}}';
+    document.head.appendChild(st);
+  }
+  var el=$('updscr');if(el)el.remove();
+  el=document.createElement('div');el.id='updscr';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+  el.innerHTML='<svg width="150" height="118" viewBox="-70 -55 140 110" aria-hidden="true"><path class="g1" fill="none" stroke="var(--ac)" stroke-width="1.25" stroke-linejoin="round" d="'+gearPath(-14,0,34,28,12,0)+gearHub(-14,0,10)+'"/><path class="g2" fill="none" stroke="var(--tx)" stroke-width="1.1" stroke-linejoin="round" d="'+gearPath(32,0,18,12,6,Math.PI/6)+gearHub(32,0,4)+'"/></svg>'+
+    '<div class="t">'+__('Actualizando')+'</div><div class="b"><i></i></div><div class="s" id="updscr-s"></div>';
+  document.body.appendChild(el);
+  UPDSCR=el;
+  var setS=function(t){var x=$('updscr-s');if(x)x.textContent=t};
+  if(opts.done){setS(__('Listo'));void el.offsetWidth;setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove()},600)},700);return}
+  setS(__('Descargando…'));void el.offsetWidth;el.classList.add('run');
+  setTimeout(function(){setS(__('Aplicando cambios…'))},4000);
+  setTimeout(function(){setS(__('Casi listo…'))},8000);
+}
+function runUpdate(){
+  if(UPD.busyScr)return;UPD.busyScr=true;
+  updScreen();
+  var t0=Date.now(),jobs=[];
   if('caches' in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
   if('serviceWorker' in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().catch(function(){})}))}));
-  Promise.all(jobs).catch(function(){}).then(function(){setTimeout(function(){location.reload()},400)});
+  Promise.all(jobs).catch(function(){}).then(function(){
+    var w=Math.max(0,10000-(Date.now()-t0));
+    setTimeout(function(){try{sessionStorage.setItem('updDone','1')}catch(e){}location.reload()},w);
+  });
 }
+function forceUpdate(){runUpdate()}
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='upd')forceUpdate()});
 /* Actualización automática: compara la versión publicada con la que está abierta */
-var UPD={pend:null,timer:null};
+
 function curVer(){var m=document.querySelector('meta[name=app-version]');return m?m.content:''}
 function updBusy(){
   var a=document.activeElement,t=a&&a.tagName;
@@ -1607,11 +1647,7 @@ function updBusy(){
 }
 function applyUpdate(v){
   try{sessionStorage.setItem('updTried',v)}catch(e){}
-  toast(__('Nueva versión disponible: actualizando…'));
-  var jobs=[];
-  if('caches' in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
-  if('serviceWorker' in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().catch(function(){})}))}));
-  Promise.all(jobs).catch(function(){}).then(function(){setTimeout(function(){location.reload()},700)});
+  runUpdate();
 }
 function checkUpdate(){
   if(navigator.onLine===false)return;
@@ -1624,6 +1660,7 @@ function checkUpdate(){
     applyUpdate(nv);
   }).catch(function(){});
 }
+try{if(sessionStorage.getItem('updDone')){sessionStorage.removeItem('updDone');updScreen({done:true})}}catch(e){}
 setTimeout(checkUpdate,4000);
 setInterval(checkUpdate,300000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate()});
