@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.23 · 2026-12-27 12:50">
+<meta name="app-version" content="v1.24 · 2026-12-27 13:18">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -206,7 +206,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.23 · 2026-12-27 12:50 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.24 · 2026-12-27 13:18 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -1562,7 +1562,7 @@ function adminPanel(){
     '<div class="row mt8"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div>'+schedInfo();
 }
 function renderAdmin(){var b=$('admbox');if(!b)return;b.innerHTML=adminPanel();adminBind();loadRefDone()}
-var UL=null,UF='all',UQ='';
+var UL=null,UF='all',UQ='',UD='all';
 function agoStr(iso){
   if(!iso)return 'nunca';
   var m=Math.round((Date.now()-new Date(iso))/60000);
@@ -1575,7 +1575,7 @@ function renderUsers(){
   b.innerHTML='<div class="note">Cargando…</div>';
   SB.rpc('admin_users').then(function(r){
     if(r.error||!r.data){b.innerHTML='<div class="note">No disponible: '+esc(r.error?r.error.message:'')+'</div><div class="row mt10"><button type="button" id="us-bk">← Estadísticas</button></div>';$('us-bk').onclick=renderStats;return}
-    UL=r.data;UF='all';UQ='';drawUsers();
+    UL=r.data;UF='all';UQ='';UD='all';drawUsers();
   });
 }
 function drawUsers(){
@@ -1583,6 +1583,7 @@ function drawUsers(){
   var sh='<div class="row" style="justify-content:space-between"><button type="button" id="us-bk">← Estadísticas</button><span class="note" style="margin:0" id="us-n"></span></div>'+
     '<div class="f mt10"><input id="us-q" type="search" placeholder="Buscar por correo" autocomplete="off" value="'+esc(UQ)+'"></div>'+
     '<div class="seg mt8"><button type="button" data-uf="all">Todos</button><button type="button" data-uf="favs">Con favoritos</button><button type="button" data-uf="idle">Inactivos</button><button type="button" data-uf="old">Desactualizados</button></div>'+
+    '<div class="seg mt8" style="grid-template-columns:1fr 1fr 1fr"><button type="button" data-ud="all">Cualquier dirección</button><button type="button" data-ud="new">Dirección nueva</button><button type="button" data-ud="gh">Dirección antigua</button></div>'+
     '<div id="us-l"></div>';
   b.innerHTML=sh;
   function list(){
@@ -1592,13 +1593,16 @@ function drawUsers(){
       if(UF==='favs'&&!(u.favs>0))return false;
       if(UF==='idle'&&u.last_seen&&now-new Date(u.last_seen)<7*864e5)return false;
       if(UF==='old'&&!(u.ver&&u.ver!==CUR))return false;
+      if(UD==='new'&&!/workers\.dev/.test(u.origin||''))return false;
+      if(UD==='gh'&&!/github\.io/.test(u.origin||''))return false;
       return true;
     });
     $('us-n').textContent=a.length+' de '+UL.length;
     document.querySelectorAll('[data-uf]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-uf')===UF)});
+    document.querySelectorAll('[data-ud]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-ud')===UD)});
     $('us-l').innerHTML=a.length?a.map(function(u){
       var pv=(u.providers||[]),m=(pv.indexOf('google')>=0&&pv.indexOf('email')>=0)?'Correo + Google':pv.indexOf('google')>=0?'Google':'Correo';
-      var dir=u.origin?(/workers\.dev/.test(u.origin)?'nueva':/github\.io/.test(u.origin)?'antigua':esc(u.origin)):'sin datos';
+      var dir=u.origin?(/workers\.dev/.test(u.origin)?'<span style="color:var(--ok)">dirección nueva</span>':/github\.io/.test(u.origin)?'<span style="color:var(--wa)">dirección antigua</span>':esc(u.origin)):'dirección: sin datos';
       return '<div style="border-top:1px solid var(--bd);padding:9px 0;display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;overflow-wrap:anywhere">'+esc(u.email||'(sin correo)')+'</div><div class="note" style="margin:2px 0 0">'+m+' · '+dir+'</div><div style="margin-top:3px;font-size:12px">'+(u.ver?(u.ver===CUR?'<span style="color:var(--ok)">'+esc(u.ver)+' · al día</span>':'<span style="color:var(--wa)">'+esc(u.ver)+' · desactualizada</span>'):'<span class="note" style="margin:0">versión: sin datos</span>')+'</div></div><div style="text-align:right;white-space:nowrap"><div style="font-size:13px">'+agoStr(u.last_seen||u.last_sign_in_at)+'</div><div class="note" style="margin:2px 0 0;'+(u.favs>0?'color:var(--ac)':'')+'">'+(u.favs>0?u.favs+' favorito'+(u.favs>1?'s':''):'sin favoritos')+'</div></div></div>';
     }).join(''):'<div class="note mt10">Nadie coincide.</div>';
   }
@@ -1606,6 +1610,7 @@ function drawUsers(){
   $('us-bk').onclick=renderStats;
   $('us-q').oninput=function(){UQ=this.value;list()};
   document.querySelectorAll('[data-uf]').forEach(function(x){x.onclick=function(){UF=x.getAttribute('data-uf');list()}});
+  document.querySelectorAll('[data-ud]').forEach(function(x){x.onclick=function(){UD=x.getAttribute('data-ud');list()}});
 }
 function renderStats(){
   var b=$('stbox');if(!b)return;
