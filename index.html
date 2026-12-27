@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.24 · 2026-12-27 13:18">
+<meta name="app-version" content="v1.25 · 2026-12-27 13:42">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -206,7 +206,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.24 · 2026-12-27 13:18 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.25 · 2026-12-27 13:42 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -1603,7 +1603,7 @@ function drawUsers(){
     $('us-l').innerHTML=a.length?a.map(function(u){
       var pv=(u.providers||[]),m=(pv.indexOf('google')>=0&&pv.indexOf('email')>=0)?'Correo + Google':pv.indexOf('google')>=0?'Google':'Correo';
       var dir=u.origin?(/workers\.dev/.test(u.origin)?'<span style="color:var(--ok)">dirección nueva</span>':/github\.io/.test(u.origin)?'<span style="color:var(--wa)">dirección antigua</span>':esc(u.origin)):'dirección: sin datos';
-      return '<div style="border-top:1px solid var(--bd);padding:9px 0;display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;overflow-wrap:anywhere">'+esc(u.email||'(sin correo)')+'</div><div class="note" style="margin:2px 0 0">'+m+' · '+dir+'</div><div style="margin-top:3px;font-size:12px">'+(u.ver?(u.ver===CUR?'<span style="color:var(--ok)">'+esc(u.ver)+' · al día</span>':'<span style="color:var(--wa)">'+esc(u.ver)+' · desactualizada</span>'):'<span class="note" style="margin:0">versión: sin datos</span>')+'</div></div><div style="text-align:right;white-space:nowrap"><div style="font-size:13px">'+agoStr(u.last_seen||u.last_sign_in_at)+'</div><div class="note" style="margin:2px 0 0;'+(u.favs>0?'color:var(--ac)':'')+'">'+(u.favs>0?u.favs+' favorito'+(u.favs>1?'s':''):'sin favoritos')+'</div></div></div>';
+      return '<div style="border-top:1px solid var(--bd);padding:9px 0;display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;overflow-wrap:anywhere">'+esc(u.email||'(sin correo)')+'</div><div class="note" style="margin:2px 0 0">'+m+' · '+dir+'</div><div class="note" style="margin:2px 0 0">'+(u.os?esc(u.os)+' · '+(u.mode==='app'?'app instalada':'navegador'):'sistema: sin datos')+'</div><div style="margin-top:3px;font-size:12px">'+(u.ver?(u.ver===CUR?'<span style="color:var(--ok)">'+esc(u.ver)+' · al día</span>':'<span style="color:var(--wa)">'+esc(u.ver)+' · desactualizada</span>'):'<span class="note" style="margin:0">versión: sin datos</span>')+'</div></div><div style="text-align:right;white-space:nowrap"><div style="font-size:13px">'+agoStr(u.last_seen||u.last_sign_in_at)+'</div><div class="note" style="margin:2px 0 0;'+(u.favs>0?'color:var(--ac)':'')+'">'+(u.favs>0?u.favs+' favorito'+(u.favs>1?'s':''):'sin favoritos')+'</div></div></div>';
     }).join(''):'<div class="note mt10">Nadie coincide.</div>';
   }
   list();
@@ -1751,10 +1751,18 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* ---- Instalar la app (pública) + compartir con instrucciones ---- */
 var INST={os:null};
 var APPURL='https://rodalies-en-viu.tinetix.workers.dev/';
+function osInfo(){
+  var ua=navigator.userAgent||'',o='Otro';
+  if(/iPhone|iPod/.test(ua))o='iOS';else if(/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1))o='iPadOS';
+  else if(/Android/.test(ua))o='Android';else if(/Windows/.test(ua))o='Windows';else if(/CrOS/.test(ua))o='ChromeOS';
+  else if(/Macintosh|Mac OS X/.test(ua))o='macOS';else if(/Linux/.test(ua))o='Linux';
+  var app=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  return {os:o,mode:app?'app':'web'};
+}
 function trackSeen(){
   try{
     var meta=document.querySelector('meta[name="app-version"]'),v=meta?(/^v[0-9.]+/.exec(meta.content)||['?'])[0]:'?';
-    SB.from('app_seen').upsert({user_id:USER.id,origin:location.hostname,ver:v,seen_at:new Date().toISOString()},{onConflict:'user_id'}).then(function(){},function(){});
+    SB.from('app_seen').upsert({user_id:USER.id,origin:location.hostname,ver:v,os:osInfo().os,mode:osInfo().mode,seen_at:new Date().toISOString()},{onConflict:'user_id'}).then(function(){},function(){});
   }catch(e){}
 }
 function nbInit(){
