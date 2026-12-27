@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.19 · 2026-12-27 11:06">
+<meta name="app-version" content="v1.20 · 2026-12-27 11:20">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1" defer></script>
-<script src="i18n.js?v=44" defer></script>
+<script src="i18n.js?v=45" defer></script>
 <script src="icons.js?v=6" defer></script>
 </head>
 <body>
@@ -133,6 +133,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 .opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0}.opt input{width:auto;margin-top:4px}
 .err{color:var(--ac);font-size:.85rem;margin-top:6px}.okm{color:var(--ok);font-size:.85rem;margin-top:6px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.seg button{width:100%}.seg button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.nb{max-width:760px;margin:8px auto 0;padding:0 12px}.nb>div{background:#2a1d12;border:1px solid var(--ac);border-radius:12px;padding:10px 12px}.nb .nbh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.nb b{color:var(--ac);font-size:.95rem}.nb p{margin:4px 0 8px;font-size:.85rem;color:var(--tx)}.nb button.x{background:none;border:0;color:var(--mut);padding:0 4px;min-height:0;width:auto}.nb a.go{display:block;text-align:center;background:var(--ac);color:var(--on);border-radius:10px;padding:9px;font-weight:600;text-decoration:none}
 </style>
 <div id="topbar"><header>
   <button id="menub" type="button" aria-label="Abrir menú">☰</button>
@@ -205,7 +206,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.19 · 2026-12-27 11:06 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.20 · 2026-12-27 11:20 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -1692,6 +1693,16 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* ---- Instalar la app (pública) + compartir con instrucciones ---- */
 var INST={os:null};
 var APPURL='https://rodalies-en-viu.tinetix.workers.dev/';
+function nbInit(){
+  if(location.hostname.indexOf('github.io')<0)return;
+  try{var t=+localStorage.getItem('rod_nb');if(t&&Date.now()-t<864e5)return}catch(e){}
+  var tb=$('topbar');if(!tb)return;
+  var d=document.createElement('div');d.className='nb';
+  d.innerHTML='<div><div class="nbh"><b>'+esc(__('Nueva dirección de la app'))+'</b><button type="button" class="x" aria-label="'+esc(__('Cerrar'))+'">✕</button></div><p>'+esc(__('Esta dirección dejará de funcionar. Abre la nueva, instálala e inicia sesión: tus favoritos y tu abono te esperan.'))+'</p><a class="go" href="'+APPURL+'">'+esc(__('Abrir la nueva'))+'</a></div>';
+  d.querySelector('.x').onclick=function(){try{localStorage.setItem('rod_nb',String(Date.now()))}catch(e){}d.remove()};
+  tb.parentNode.insertBefore(d,tb);
+}
+setTimeout(nbInit,0);
 function instUrl(){return APPURL}
 function instMsg(){
   return [__('🚆 Rodalies: horarios, retrasos y mapa de trenes en tiempo real.'),'',
