@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.20 · 2026-12-27 11:20">
+<meta name="app-version" content="v1.21 · 2026-12-27 11:54">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -206,7 +206,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.20 · 2026-12-27 11:20 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.21 · 2026-12-27 11:54 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -1591,6 +1591,12 @@ function renderStats(){
       sec('Trenes más guardados',bars(d.top_trains,function(t){return 'Tren '+esc(t.train_num)+(t.line?' ('+esc(t.line)+')':'')},110))+
       sec('Trayectos más guardados',bars(d.top_routes,function(t){return esc(t.origin)+' → '+esc(t.dest||'…')},0))+
       sec('Abonos e idiomas','<div class="note">Mensual '+pm.mensual+' · Trimestral '+pm.trimestral+' · Sin abono '+Math.max(0,d.users-pm.mensual-pm.trimestral)+'</div><div class="note">Español '+(lg.es||0)+' · Català '+(lg.ca||0)+' · English '+(lg.en||0)+'</div><div class="note">⭐ '+d.favs+' favoritos ('+d.favs_notify+' con aviso) · '+(x.with_favs||0)+' usuarios con favoritos</div>')+
+      sec('Dirección y versión de la app',(function(){
+        var nu=0,old=0,ot=0;(x.seen_origins||[]).forEach(function(t){if(/workers\.dev/.test(t.k))nu+=t.n;else if(/github\.io/.test(t.k))old+=t.n;else ot+=t.n});
+        var sin=Math.max(0,d.users-(x.seen_total||0));
+        return '<div class="note">Dirección nueva (Cloudflare): <b>'+nu+'</b> · Antigua (GitHub): <b>'+old+'</b>'+(ot?' · Otras: '+ot:'')+'</div><div class="note">Sin datos todavía: '+sin+' (aún no han abierto la app desde esta versión)</div>'+
+          ((x.seen_vers&&x.seen_vers.length)?'<ul style="margin:4px 0 0 18px;padding:0;font-size:12px">'+x.seen_vers.map(function(t){return '<li>'+(/workers\.dev/.test(t.origin)?'Nueva':/github\.io/.test(t.origin)?'Antigua':esc(t.origin))+' · '+esc(t.ver)+': '+t.n+'</li>'}).join('')+'</ul>':'');
+      })())+
       sec('Salud del servicio','<div class="note">📡 Feed de Renfe: '+(d.feed_errs24?'<span class="dl">'+d.feed_errs24+' fallos en 24 h</span>':'<span style="color:var(--ok)">sin fallos en 24 h</span>')+'</div><div class="note">🔔 Avisos automáticos: '+cron+'</div>'+
         (d.feed_errs&&d.feed_errs.length?'<ul style="margin:4px 0 0 18px;padding:0;font-size:12px">'+d.feed_errs.map(function(t){return '<li>'+new Date(t.ts).toLocaleString(LOC[LANG])+' · '+esc(t.err)+'</li>'}).join('')+'</ul>':''))+
       '<div class="row mt14"><button type="button" id="st-ref">↻ Actualizar</button></div>';
@@ -1693,6 +1699,12 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* ---- Instalar la app (pública) + compartir con instrucciones ---- */
 var INST={os:null};
 var APPURL='https://rodalies-en-viu.tinetix.workers.dev/';
+function trackSeen(){
+  try{
+    var meta=document.querySelector('meta[name="app-version"]'),v=meta?(/^v[0-9.]+/.exec(meta.content)||['?'])[0]:'?';
+    SB.from('app_seen').upsert({user_id:USER.id,origin:location.hostname,ver:v,seen_at:new Date().toISOString()},{onConflict:'user_id'}).then(function(){},function(){});
+  }catch(e){}
+}
 function nbInit(){
   if(location.hostname.indexOf('github.io')<0)return;
   try{var t=+localStorage.getItem('rod_nb');if(t&&Date.now()-t<864e5)return}catch(e){}
@@ -1980,7 +1992,7 @@ function authInit(){
       AUTHREADY=true;renderAcct();loadFavs();loadPass();loadSettings();loadRecent();loadNotifPrefs();
     },0);
   });
-  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;if(HID&&r.data&&r.data.session)handoffPut(r.data.session);applyAdmin();if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR||OAERR)setTab('acct');renderAcct();if(OAERR&&!USER&&$('a-gmsg')){$('a-gmsg').innerHTML='<div class="err">'+esc(__('No se ha podido entrar con Google. Inténtalo de nuevo más tarde.'))+'</div>';try{history.replaceState(null,'',location.pathname)}catch(e){}}if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings();loadRecent();loadNotifPrefs()});
+  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;if(HID&&r.data&&r.data.session)handoffPut(r.data.session);applyAdmin();if(USER&&!HID)trackSeen();if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR||OAERR)setTab('acct');renderAcct();if(OAERR&&!USER&&$('a-gmsg')){$('a-gmsg').innerHTML='<div class="err">'+esc(__('No se ha podido entrar con Google. Inténtalo de nuevo más tarde.'))+'</div>';try{history.replaceState(null,'',location.pathname)}catch(e){}}if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings();loadRecent();loadNotifPrefs()});
 }
 
 
