@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
         try {
           await webpush.sendNotification(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            JSON.stringify({ title: m.title, body: m.body, tag: m.tag || m.key, url: m.url || "/Rodalies/" }),
+            JSON.stringify({ title: m.title, body: m.body, tag: m.tag || m.key, url: m.url || "./" }),
             { TTL: 900, urgency: "high" },
           );
           sent++;
@@ -252,7 +252,7 @@ Deno.serve(async (req) => {
         key: `${c.uid}|R|${date}|${x.l}|${x.n}`,
         title: "Ya puedes reclamar",
         body: `Tren ${x.n} (${x.l}) llegó a ${sname(x.p[j][0])} con ${d} min de retraso. Tienes 24 h (hasta las ${hh(real)} de mañana) para pedir la devolución.`,
-        url: `/Rodalies/#reclamar-${x.n}-${x.l}`,
+        url: `./#reclamar-${x.n}-${x.l}`,
       });
     }
   }
@@ -347,7 +347,7 @@ Deno.serve(async (req) => {
     expLeft = left;
     if (left <= 7) {
       const { data: adm2 } = await sb.from("app_admins").select("user_id");
-      for (const a of adm2 || []) push(a.user_id, { key: `E|${lastD}|${date}`, title: "Horarios a punto de caducar", body: `Los horarios llegan hasta el ${lastD.split("-").reverse().join("/")} (${left} días). Revisa la actualización automática o fuérzala desde Administración.`, url: "/Rodalies/" });
+      for (const a of adm2 || []) push(a.user_id, { key: `E|${lastD}|${date}`, title: "Horarios a punto de caducar", body: `Los horarios llegan hasta el ${lastD.split("-").reverse().join("/")} (${left} días). Revisa la actualización automática o fuérzala desde Administración.`, url: "./" });
     }
   } catch (e: A) { errs.push("exp:" + String(e.message || e)); }
   // Vigilancia del feed de Renfe: si deja de responder, se registra y se avisa a los administradores (máx. 1 vez/hora)
@@ -363,7 +363,7 @@ Deno.serve(async (req) => {
     const sustained = (recent || []).length >= 3;
     if (sustained && (!rec || !rec.length)) {
       const { data: adm } = await sb.from("app_admins").select("user_id");
-      for (const a of adm || []) await sendTo(a.user_id, [{ title: "Feed de Renfe con problemas", body: errs.join(" | ").slice(0, 160), key: "feed" + now, url: "/Rodalies/" }]);
+      for (const a of adm || []) await sendTo(a.user_id, [{ title: "Feed de Renfe con problemas", body: errs.join(" | ").slice(0, 160), key: "feed" + now, url: "./" }]);
       await sb.from("feed_log").update({ alerted: true }).eq("alerted", false).gt("ts", new Date(now - 60e3).toISOString());
     }
   }
