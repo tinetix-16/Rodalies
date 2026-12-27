@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.17 · 2026-12-27 10:47">
+<meta name="app-version" content="v1.18 · 2026-12-27 10:51">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1" defer></script>
-<script src="i18n.js?v=43" defer></script>
+<script src="i18n.js?v=44" defer></script>
 <script src="icons.js?v=6" defer></script>
 </head>
 <body>
@@ -205,7 +205,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.17 · 2026-12-27 10:47 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.18 · 2026-12-27 10:51 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -1246,8 +1246,42 @@ function loadFavs(){
     renderFavs();renderHomeFav();
   });
 }
+var HKEY='rod_hid',HBUSY=false,HID=(/[?&]hid=([A-Za-z0-9_-]{32,64})/.exec(location.search)||[])[1]||'';
+function handoffStart(){
+  if(!navigator.standalone)return '';
+  try{var a=new Uint8Array(32);crypto.getRandomValues(a);var id=btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    localStorage.setItem(HKEY,JSON.stringify({id:id,t:Date.now()}));return id}catch(e){return ''}
+}
+function handoffCheck(){
+  if(!SB||HBUSY)return;
+  var h;try{h=JSON.parse(localStorage.getItem(HKEY)||'null')}catch(e){h=null}
+  if(!h)return;
+  if(Date.now()-h.t>300000){try{localStorage.removeItem(HKEY)}catch(e){}return}
+  HBUSY=true;
+  SB.rpc('handoff_take',{p_id:h.id}).then(function(r){
+    if(!r||r.error||!r.data){HBUSY=false;return}
+    try{localStorage.removeItem(HKEY)}catch(e){}
+    return SB.auth.refreshSession({refresh_token:r.data}).then(function(x){
+      if(x&&x.data&&x.data.session){toast(__('Sesión iniciada.'));setTimeout(function(){location.reload()},500)}else HBUSY=false;
+    });
+  }).catch(function(){HBUSY=false});
+}
+function handoffPut(sess){
+  if(!HID||!sess||!sess.refresh_token)return;
+  SB.rpc('handoff_put',{p_id:HID,p_rt:sess.refresh_token}).then(function(r){
+    if(r&&r.error)return;
+    var d=document.createElement('div');
+    d.style.cssText='position:fixed;inset:0;z-index:99999;background:#14161b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;font:600 20px/1.4 system-ui,sans-serif';
+    d.innerHTML='<div style="font-size:26px;margin-bottom:12px;color:#ef8f4f">'+esc(__('Sesión iniciada'))+'</div><div style="font-weight:400;opacity:.85">'+esc(__('Cierra esta ventana con la X de arriba y vuelve a la app.'))+'</div>';
+    document.body.appendChild(d);
+    try{history.replaceState(null,'',location.pathname)}catch(e){}
+    SB.auth.signOut({scope:'local'});
+  });
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)handoffCheck()});
+setInterval(handoffCheck,2500);
 function googleGo(link,msg){
-  var red=location.origin+location.pathname,o={provider:'google',options:{redirectTo:red}};
+  var hid=handoffStart(),red=location.origin+location.pathname+(hid?'?hid='+hid:''),o={provider:'google',options:{redirectTo:red}};
   var pr=link?SB.auth.linkIdentity(o):SB.auth.signInWithOAuth(o);
   pr.then(function(r){if(r&&r.error)msg.innerHTML='<div class="err">'+esc(authErr(r.error.message))+'</div>'}).catch(function(e){msg.innerHTML='<div class="err">'+esc(authErr(e&&e.message))+'</div>'});
 }
@@ -1934,7 +1968,7 @@ function authInit(){
       AUTHREADY=true;renderAcct();loadFavs();loadPass();loadSettings();loadRecent();loadNotifPrefs();
     },0);
   });
-  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;applyAdmin();if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR||OAERR)setTab('acct');renderAcct();if(OAERR&&!USER&&$('a-gmsg')){$('a-gmsg').innerHTML='<div class="err">'+esc(__('No se ha podido entrar con Google. Inténtalo de nuevo más tarde.'))+'</div>';try{history.replaceState(null,'',location.pathname)}catch(e){}}if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings();loadRecent();loadNotifPrefs()});
+  SB.auth.getSession().then(function(r){USER=r.data&&r.data.session?r.data.session.user:null;if(HID&&r.data&&r.data.session)handoffPut(r.data.session);applyAdmin();if(RECOVERY&&!USER)RECOVERY=false;AUTHREADY=true;if(RECOVERY||LINKERR||OAERR)setTab('acct');renderAcct();if(OAERR&&!USER&&$('a-gmsg')){$('a-gmsg').innerHTML='<div class="err">'+esc(__('No se ha podido entrar con Google. Inténtalo de nuevo más tarde.'))+'</div>';try{history.replaceState(null,'',location.pathname)}catch(e){}}if(LINKERR)toast('El enlace ha caducado o ya se usó. Pide uno nuevo en «¿Has olvidado la contraseña?».');loadFavs();loadPass();loadSettings();loadRecent();loadNotifPrefs()});
 }
 
 
@@ -2105,7 +2139,7 @@ function loadSettings(){
   return SB.from('user_settings').select('*').maybeSingle().then(function(r){
     if(r.error)return;
     if(r.data&&LANGS[r.data.lang]){if(r.data.lang!==LANG)setLang(r.data.lang,false)}
-    else SB.from('user_settings').upsert({user_id:USER.id,lang:LANG,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+    else if(USER)SB.from('user_settings').upsert({user_id:USER.id,lang:LANG,updated_at:new Date().toISOString()},{onConflict:'user_id'});
   });
 }
 function renderSettings(){
