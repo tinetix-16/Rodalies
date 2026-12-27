@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.26 · 2026-12-27 16:14">
+<meta name="app-version" content="v1.27 · 2026-12-27 16:53">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -28,7 +28,7 @@
 <link rel="preload" href="fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1" defer></script>
-<script src="i18n.js?v=45" defer></script>
+<script src="i18n.js?v=46" defer></script>
 <script src="icons.js?v=7" defer></script>
 </head>
 <body>
@@ -70,6 +70,11 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 #dnav{background:#000;gap:0;overflow-y:auto}
 #dnav .dg{background:var(--card);border-radius:12px;margin:0 0 14px;overflow:hidden}
 #dnav .dg:not(:has(button:not([hidden]))){display:none}
+#dnav .dlang{background:var(--card);border-radius:12px;margin:0 0 14px;padding:12px 14px}
+#dnav .dlang>span{display:block;font-size:.8rem;color:var(--mu);font-weight:600;margin:0 0 8px}
+#dnav .dlang #dlang-b{display:flex;gap:6px}
+#dnav .dlang button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--bd);background:transparent;color:var(--tx);font-weight:600;font-size:.92rem;padding:8px 4px}
+#dnav .dlang button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 #dnav .dg button{position:relative;display:block;width:100%;border:0;border-radius:0;background:transparent;color:var(--tx);padding:12px 34px 12px 54px;min-height:50px;font-weight:500;font-size:.98rem;text-align:left}
 #dnav .dg button+button{border-top:.5px solid var(--bd)}
 #dnav .dg button:active,#dnav .dg button.on{background:#ffffff14;color:var(--tx)}
@@ -142,6 +147,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
 </header></div>
 <div id="drawer" hidden><div id="scrim"></div><nav id="dnav" aria-label="Menú">
   <div class="dh"><b><span style="color:var(--ac)">●</span> Rodalies</b><button id="dclose" type="button" aria-label="Cerrar menú">✕</button></div>
+  <div class="dlang" role="group" aria-label="Idioma"><span>🌐 Idioma</span><div id="dlang-b"></div></div>
   <div class="dg">
     <button type="button" data-t="home">🏠 Inicio</button>
     <button type="button" data-t="sched">🚆 Horarios</button>
@@ -206,7 +212,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.26 · 2026-12-27 16:14 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.27 · 2026-12-27 16:53 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -310,7 +316,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 var LANGS={es:'Español',ca:'Català',en:'English'},LOC={es:'es-ES',ca:'ca-ES',en:'en-GB'};
 var DNS={es:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],ca:['Dl','Dt','Dc','Dj','Dv','Ds','Dg'],en:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']};
 var DLS={es:['L','M','X','J','V','S','D'],ca:['Dl','Dt','Dc','Dj','Dv','Ds','Dg'],en:['M','T','W','T','F','S','S']};
-var LANG=(function(){var l=null;try{l=localStorage.getItem('rod_lang')}catch(e){}if(l&&LANGS[l])return l;var n=((navigator.language||'es')+'').slice(0,2).toLowerCase();return LANGS[n]?n:'es'})();
+var LANG=(function(){var l=null;try{l=localStorage.getItem('rod_lang')}catch(e){}return l&&LANGS[l]?l:'ca'})();
 var TT={};(window.I18N_T||[]).forEach(function(r){TT[r[0]]={ca:r[1],en:r[2]}});
 function __(s){
   if(LANG==='es'||s==null)return s;
@@ -330,6 +336,7 @@ function i18nStatic(){
   ['placeholder','aria-label','title'].forEach(function(a){Array.prototype.forEach.call(document.querySelectorAll('['+a+']'),function(e){var k='_o_'+a;if(e[k]===undefined)e[k]=e.getAttribute(a);e.setAttribute(a,__(e[k]))})});
 }
 document.documentElement.lang=LANG;
+setTimeout(function(){try{renderDLang()}catch(e){}},0);
 function sname(i){return D.meta.stops[i][1]}
 var R2S=/^(castelldefels|gava|sitges|vilanova|cubelles|cunit|calafell|sant vicenc de calders|garraf|platja de castelldefels|vilafranca|l'arboc|el vendrell|segur de calafell)/;
 function lbl(x){
@@ -2203,7 +2210,8 @@ function openRecent(key){
 }
 
 /* ---- Idioma y ajustes ---- */
-function rerenderAll(){applyAdmin();
+function renderDLang(){var b=$('dlang-b');if(!b)return;b.innerHTML=Object.keys(LANGS).map(function(k){return '<button type="button" data-lang="'+k+'" class="'+(k===LANG?'on':'')+'" aria-pressed="'+(k===LANG)+'">'+LANGS[k]+'</button>'}).join('')}
+function rerenderAll(){applyAdmin();renderDLang();
   i18nStatic();document.title=__('Rodalies · Seguimiento de trenes');
   if(!D.day)return;
   buildDateSel();$('line').options[0].text=__('Todas');
