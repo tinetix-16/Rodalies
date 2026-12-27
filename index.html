@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.25 · 2026-12-27 13:42">
+<meta name="app-version" content="v1.26 · 2026-12-27 16:14">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -206,7 +206,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.25 · 2026-12-27 13:42 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.26 · 2026-12-27 16:14 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -1081,7 +1081,7 @@ function refreshLive(force){
 }
 function tick(){
   if(document.hidden)return;
-  if(!LV.ts||Date.now()-LV.ts>=18000)refreshLive(true);else afterLive();
+  if(!LV.ts||Date.now()-LV.ts>=28000)refreshLive(true);else afterLive();
 }
 function startLive(){
   var fi=$('fpx');if(fi){fi.value=fbase();$('fpxs').onclick=function(){try{localStorage.setItem('feedProxy',fi.value.trim())}catch(e){}LV.route=0;refreshLive(true)}}
@@ -1648,7 +1648,7 @@ function renderStats(){
         return '<div class="note">Dirección nueva (Cloudflare): <b>'+nu+'</b> · Antigua (GitHub): <b>'+old+'</b>'+(ot?' · Otras: '+ot:'')+'</div><div class="note">Sin datos todavía: '+sin+' (aún no han abierto la app desde esta versión)</div>'+
           ((x.seen_vers&&x.seen_vers.length)?'<ul style="margin:4px 0 0 18px;padding:0;font-size:12px">'+x.seen_vers.map(function(t){return '<li>'+(/workers\.dev/.test(t.origin)?'Nueva':/github\.io/.test(t.origin)?'Antigua':esc(t.origin))+' · '+esc(t.ver)+': '+t.n+'</li>'}).join('')+'</ul>':'');
       })())+
-      sec('Salud del servicio','<div class="note">📡 Feed de Renfe: '+(d.feed_errs24?'<span class="dl">'+d.feed_errs24+' fallos en 24 h</span>':'<span style="color:var(--ok)">sin fallos en 24 h</span>')+'</div><div class="note">🔔 Avisos automáticos: '+cron+'</div>'+
+      sec('Salud del servicio','<div class="note">📡 Feed de Renfe: '+(d.feed_errs24?'<span class="dl">'+d.feed_errs24+' fallos en 24 h</span>':'<span style="color:var(--ok)">sin fallos en 24 h</span>')+'</div><div class="note">⚡ Carga del servidor hoy: '+(function(){var h=+x.hits_today||0,pc=Math.round(h/100)/10,col=pc>=70?'var(--wa)':'var(--ok)';return '<span style="color:'+col+'">'+h.toLocaleString('es-ES')+' de 100.000 peticiones ('+pc+' %)</span>'+(pc>=70?' · cerca del límite gratis':'')})()+'</div><div class="note">🔔 Avisos automáticos: '+cron+'</div>'+
         (d.feed_errs&&d.feed_errs.length?'<ul style="margin:4px 0 0 18px;padding:0;font-size:12px">'+d.feed_errs.map(function(t){return '<li>'+new Date(t.ts).toLocaleString(LOC[LANG])+' · '+esc(t.err)+'</li>'}).join('')+'</ul>':''))+
       '<div class="row mt14"><button type="button" id="st-ref">↻ Actualizar</button></div>';
     $('st-ref').onclick=renderStats;

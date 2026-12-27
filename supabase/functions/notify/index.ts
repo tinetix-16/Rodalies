@@ -50,7 +50,20 @@ async function getJson(path: string) {
   return await r.json();
 }
 
+// PostgREST devuelve como mucho 1000 filas por consulta: se pagina para no perder usuarios cuando haya muchos.
+async function allRows(q: (a: number, b: number) => PromiseLike<{ data: A[] | null }>): Promise<A[]> {
+  const out: A[] = [];
+  for (let f = 0; ; f += 1000) {
+    const { data } = await q(f, f + 999);
+    if (!data || !data.length) break;
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
+  const T0 = Date.now();
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: sec } = await sb.from("app_secrets").select("name,value");
   const S: A = {};
@@ -61,8 +74,9 @@ Deno.serve(async (req) => {
   const testUser = url.searchParams.get("test");
   webpush.setVapidDetails(BASE, S.vapid_public, S.vapid_private);
 
+  let SUBS: A = null; // usuario -> suscripciones, cargadas de una vez
   async function sendTo(uid: string, msgs: A[]) {
-    const { data: subs } = await sb.from("push_subscriptions").select("*").eq("user_id", uid);
+    const subs = SUBS ? SUBS[uid] || [] : (await sb.from("push_subscriptions").select("*").eq("user_id", uid)).data;
     let sent = 0;
     for (const s of subs || []) {
       for (const m of msgs) {
@@ -92,11 +106,11 @@ Deno.serve(async (req) => {
   const nowMin = (+mp.hour) * 60 + (+mp.minute) + (+mp.second) / 60;
   const dow = new Date(date + "T12:00:00Z").getUTCDay() || 7;
 
-  const { data: favs } = await sb.from("favorites").select("*").eq("notify", true);
+  const favs = await allRows((a, b) => sb.from("favorites").select("*").eq("notify", true).order("id").range(a, b));
   const todayFavs = (favs || []).filter((f: A) => !f.days || !f.days.length || f.days.includes(dow));
-  const { data: recRows } = await sb.from("recent_trains").select("id,user_id,train_num,line,dest,delay_dest").eq("service_date", date);
+  const recRows = await allRows((a, b) => sb.from("recent_trains").select("id,user_id,train_num,line,dest,delay_dest").eq("service_date", date).order("id").range(a, b));
 
-  const { data: prefRows } = await sb.from("notif_prefs").select("*");
+  const prefRows = await allRows((a, b) => sb.from("notif_prefs").select("*").order("user_id").range(a, b));
   const PR: A = {};
   (prefRows || []).forEach((r: A) => (PR[r.user_id] = r));
   const pf = (uid: string) => ({ delays: true, cancels: true, incidents: true, claims: true, qh_on: false, qh_from: 420, qh_to: 1320, qh_days: [1, 2, 3, 4, 5, 6, 7], delay_min: 10, ...(PR[uid] || {}) });
@@ -278,7 +292,7 @@ Deno.serve(async (req) => {
     for (const r of recRows || []) for (const q of (byNum[r.train_num] || [])) if (!r.line || q.l === r.line) recKeys.add(q.l + "|" + q.n);
     const sdate = nowMin < 240 ? new Date(new Date(date + "T12:00:00Z").getTime() - 86400000).toISOString().slice(0, 10) : date;
     const snow = nowMin < 240 ? nowMin + 1440 : nowMin;
-    const { data: hrows } = await sb.from("stop_delays").select("line,train_num,sd").eq("service_date", sdate);
+    const hrows = await allRows((a, b) => sb.from("stop_delays").select("line,train_num,sd").eq("service_date", sdate).order("line").order("train_num").range(a, b));
     const hm: A = {};
     for (const r of hrows || []) hm[r.line + "|" + r.train_num] = r.sd || {};
     const up: A[] = [];
@@ -369,14 +383,15 @@ Deno.serve(async (req) => {
   }
   if (!dry) await sb.from("feed_log").delete().lt("ts", new Date(now - 14 * 864e5).toISOString());
 
-  const { data: subRows } = await sb.from("push_subscriptions").select("user_id");
-  const hasSub = new Set((subRows || []).map((r: A) => r.user_id));
-  let sent = 0, total = 0;
+  const subAll = await allRows((a, b) => sb.from("push_subscriptions").select("*").order("id").range(a, b));
+  SUBS = {};
+  for (const r of subAll) (SUBS[r.user_id] = SUBS[r.user_id] || []).push(r);
+  const logAll = await allRows((a, b) => sb.from("notif_log").select("user_id,key").order("user_id").order("key").range(a, b));
+  const doneSet = new Set(logAll.map((r: A) => r.user_id + "\u0001" + r.key));
+  let sent = 0, total = 0, skipped = 0;
+  const work: A[] = [];
   for (const uid of Object.keys(byUser)) {
-    if (!hasSub.has(uid)) continue;
-    const keys = [...new Set(byUser[uid].map((m: A) => m.key))] as string[];
-    const { data: ex } = await sb.from("notif_log").select("key").eq("user_id", uid).in("key", keys);
-    const done = new Set((ex || []).map((r: A) => r.key));
+    if (!SUBS[uid]) continue;
     const seen = new Set<string>();
     const P = pf(uid);
     if (P.qh_on) {
@@ -384,14 +399,19 @@ Deno.serve(async (req) => {
       const inT = f0 <= t0 ? nowMin >= f0 && nowMin < t0 : nowMin >= f0 || nowMin < t0;
       if (!(P.qh_days || []).includes(dow) || !inT) continue;
     }
-    const fresh = byUser[uid].filter((m: A) => !done.has(m.key) && !seen.has(m.key) && seen.add(m.key));
+    const fresh = byUser[uid].filter((m: A) => !doneSet.has(uid + "\u0001" + m.key) && !seen.has(m.key) && seen.add(m.key));
     total += fresh.length;
-    if (!fresh.length || dry) continue;
-    const top = fresh.slice(0, 5);
-    const n = await sendTo(uid, top);
-    sent += n;
-    if (n > 0) await sb.from("notif_log").insert(top.map((m: A) => ({ user_id: uid, key: m.key })));
+    if (fresh.length && !dry) work.push({ uid, top: fresh.slice(0, 5) });
+  }
+  // Envío en paralelo (de 10 en 10) y con límite de tiempo: lo que no dé tiempo sale en la siguiente pasada (2 min), porque no se marca como enviado.
+  for (let q = 0; q < work.length; q += 10) {
+    if (Date.now() - T0 > 100e3) { skipped = work.length - q; break; }
+    await Promise.all(work.slice(q, q + 10).map(async (w: A) => {
+      const n = await sendTo(w.uid, w.top);
+      sent += n;
+      if (n > 0) await sb.from("notif_log").insert(w.top.map((m: A) => ({ user_id: w.uid, key: m.key })));
+    }));
   }
   if (!dry) await sb.from("notif_log").delete().lt("sent_at", new Date(now - 3 * 864e5).toISOString());
-  return Response.json({ date, nowMin: Math.round(nowMin), favs: todayFavs.length, ntu, alerts: alerts.length, pending: total, sent, recUpd, hUpd, expLeft, errs, dry });
+  return Response.json({ date, nowMin: Math.round(nowMin), favs: todayFavs.length, ntu, alerts: alerts.length, pending: total, sent, recUpd, hUpd, expLeft, errs, dry, skipped, ms: Date.now() - T0 });
 });
