@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="v1.21 · 2026-12-27 11:54">
+<meta name="app-version" content="v1.22 · 2026-12-27 12:43">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodalies · Seguimiento de trenes</title>
 <style>
@@ -29,7 +29,7 @@
 <link rel="preload" href="fonts/jetbrains-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="vendor/supabase.js?v=1" defer></script>
 <script src="i18n.js?v=45" defer></script>
-<script src="icons.js?v=6" defer></script>
+<script src="icons.js?v=7" defer></script>
 </head>
 <body>
 <style>
@@ -206,7 +206,7 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--mut)}
   <section id="view-about" hidden>
     <div class="card"><h2>Acerca de</h2>
       <p class="note">Horarios, retrasos y posición de los trenes de Rodalies con datos abiertos de Renfe (CC BY 4.0). Proyecto no oficial, sin relación con Renfe ni Adif.</p>
-      <p class="note" id="ver" style="opacity:.7">Versión v1.21 · 2026-12-27 11:54 · formulario Xpress</p>
+      <p class="note" id="ver" style="opacity:.7">Versión v1.22 · 2026-12-27 12:43 · formulario Xpress</p>
       <button type="button" class="mini" id="upd">🔄 Buscar actualización</button>
       <p class="note">El tren anterior es una estimación. Abono, favoritos e idioma se guardan en tu cuenta.</p>
     </div>
@@ -1562,6 +1562,50 @@ function adminPanel(){
     '<div class="row mt8"><button type="button" id="adm-bon">'+((FLAGS.banner&&FLAGS.banner.enabled)?'Actualizar y mostrar':'Mostrar aviso')+'</button><button type="button" id="adm-boff">Ocultar aviso</button></div>'+schedInfo();
 }
 function renderAdmin(){var b=$('admbox');if(!b)return;b.innerHTML=adminPanel();adminBind();loadRefDone()}
+var UL=null,UF='all',UQ='';
+function agoStr(iso){
+  if(!iso)return 'nunca';
+  var m=Math.round((Date.now()-new Date(iso))/60000);
+  if(m<2)return 'ahora';if(m<60)return 'hace '+m+' min';
+  var h=Math.round(m/60);if(h<48)return 'hace '+h+' h';
+  return 'hace '+Math.round(h/24)+' días';
+}
+function renderUsers(){
+  var b=$('stbox');if(!b||!SB)return;
+  b.innerHTML='<div class="note">Cargando…</div>';
+  SB.rpc('admin_users').then(function(r){
+    if(r.error||!r.data){b.innerHTML='<div class="note">No disponible: '+esc(r.error?r.error.message:'')+'</div><div class="row mt10"><button type="button" id="us-bk">← Estadísticas</button></div>';$('us-bk').onclick=renderStats;return}
+    UL=r.data;UF='all';UQ='';drawUsers();
+  });
+}
+function drawUsers(){
+  var b=$('stbox');if(!b||!UL)return;
+  var sh='<div class="row" style="justify-content:space-between"><button type="button" id="us-bk">← Estadísticas</button><span class="note" style="margin:0" id="us-n"></span></div>'+
+    '<div class="f mt10"><input id="us-q" type="search" placeholder="Buscar por correo" autocomplete="off" value="'+esc(UQ)+'"></div>'+
+    '<div class="seg mt8" style="grid-template-columns:1fr 1fr 1fr"><button type="button" data-uf="all">Todos</button><button type="button" data-uf="favs">Con favoritos</button><button type="button" data-uf="idle">Inactivos</button></div>'+
+    '<div id="us-l"></div>';
+  b.innerHTML=sh;
+  function list(){
+    var q=UQ.trim().toLowerCase(),now=Date.now();
+    var a=UL.filter(function(u){
+      if(q&&String(u.email||'').toLowerCase().indexOf(q)<0)return false;
+      if(UF==='favs'&&!(u.favs>0))return false;
+      if(UF==='idle'&&u.last_sign_in_at&&now-new Date(u.last_sign_in_at)<7*864e5)return false;
+      return true;
+    });
+    $('us-n').textContent=a.length+' de '+UL.length;
+    document.querySelectorAll('[data-uf]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-uf')===UF)});
+    $('us-l').innerHTML=a.length?a.map(function(u){
+      var pv=(u.providers||[]),m=(pv.indexOf('google')>=0&&pv.indexOf('email')>=0)?'Correo + Google':pv.indexOf('google')>=0?'Google':'Correo';
+      var dir=u.origin?(/workers\.dev/.test(u.origin)?'nueva':/github\.io/.test(u.origin)?'antigua':esc(u.origin)):'sin datos';
+      return '<div style="border-top:1px solid var(--bd);padding:9px 0;display:flex;justify-content:space-between;gap:10px"><div style="min-width:0"><div style="font-size:14px;overflow-wrap:anywhere">'+esc(u.email||'(sin correo)')+'</div><div class="note" style="margin:2px 0 0">'+m+(u.ver?' · '+esc(u.ver):'')+' · '+dir+'</div></div><div style="text-align:right;white-space:nowrap"><div style="font-size:13px">'+agoStr(u.last_sign_in_at)+'</div><div class="note" style="margin:2px 0 0;'+(u.favs>0?'color:var(--ac)':'')+'">'+(u.favs>0?u.favs+' favorito'+(u.favs>1?'s':''):'sin favoritos')+'</div></div></div>';
+    }).join(''):'<div class="note mt10">Nadie coincide.</div>';
+  }
+  list();
+  $('us-bk').onclick=renderStats;
+  $('us-q').oninput=function(){UQ=this.value;list()};
+  document.querySelectorAll('[data-uf]').forEach(function(x){x.onclick=function(){UF=x.getAttribute('data-uf');list()}});
+}
 function renderStats(){
   var b=$('stbox');if(!b)return;
   if(!SB){b.innerHTML='<div class="note">No disponible.</div>';return}
@@ -1586,6 +1630,7 @@ function renderStats(){
       box('Activos 7 días',d.users7,pct+' % del total')+
       box('Con avisos',d.push_users,d.push_devices+' dispositivos')+
       box('Avisos enviados',x.sent_today!=null?x.sent_today:d.sent24,'hoy · '+d.sent3d+' en 3 días')+'</div>'+
+      '<button type="button" id="st-users" style="width:100%;display:flex;align-items:center;gap:10px;text-align:left;margin-top:10px;border-color:var(--ac)">👥<span style="flex:1"><b>Usuarios</b><br><span class="note" style="margin:0">Lista, último acceso y favoritos</span></span>❯</button>'+
       sec('Usuarios nuevos por día',chart)+
       sec('Líneas más guardadas',bars(d.top_lines,function(t){return esc(t.line)}))+
       sec('Trenes más guardados',bars(d.top_trains,function(t){return 'Tren '+esc(t.train_num)+(t.line?' ('+esc(t.line)+')':'')},110))+
@@ -1601,6 +1646,7 @@ function renderStats(){
         (d.feed_errs&&d.feed_errs.length?'<ul style="margin:4px 0 0 18px;padding:0;font-size:12px">'+d.feed_errs.map(function(t){return '<li>'+new Date(t.ts).toLocaleString(LOC[LANG])+' · '+esc(t.err)+'</li>'}).join('')+'</ul>':''))+
       '<div class="row mt14"><button type="button" id="st-ref">↻ Actualizar</button></div>';
     $('st-ref').onclick=renderStats;
+    if($('st-users'))$('st-users').onclick=renderUsers;
   });
 }
 function adminBind(){
